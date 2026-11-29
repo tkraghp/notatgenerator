@@ -1,0 +1,2931 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notatgenerator</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#1c2430; --muted:#6a7483; --line:#e3e7ec;
+  --accent:#1f6feb; --accent-soft:#e7f0ff; --warn:#b45309; --warn-soft:#fff4e0;
+  --off:#a3abb7; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1318; --panel:#171c23; --ink:#e6eaf0; --muted:#97a1ae; --line:#2a313b;
+    --accent:#5b9dff; --accent-soft:#1b2a40; --warn:#f0b062; --warn-soft:#3a2a12;
+    --off:#5d6673; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+:root{--top:54px}
+.topbar{position:sticky;top:0;z-index:10;height:var(--top);display:flex;align-items:center;gap:24px;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.brand{font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.tabs{display:flex;gap:4px;height:100%;overflow-x:auto}
+.tabs button{border:0;background:none;padding:0 14px;cursor:pointer;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.app{display:grid;grid-template-columns:270px minmax(0,1fr) minmax(340px,420px);height:calc(100vh - var(--top))}
+
+/* Sidebar */
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.side header{padding:16px 16px 10px}
+.side h1{font-size:15px;margin:0 0 10px}
+.search{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.oplist{overflow:auto;padding:4px 8px 16px;flex:1}
+.cat{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 8px 4px;font-weight:600}
+.op{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 10px;border-radius:6px;cursor:pointer}
+.op:hover{background:var(--bg)}
+.op.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.op.missing{color:var(--off);cursor:default}
+.op.missing:hover{background:none}
+.op.missing::after{content:" · mangler";font-size:11px}
+
+/* Editor */
+.main{overflow:auto;padding:20px 24px 60px;min-width:0}
+.main h2{margin:0 0 4px;font-size:20px}
+.sub{color:var(--muted);margin:0 0 16px}
+.globals{display:flex;flex-wrap:wrap;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:16px;box-shadow:var(--shadow)}
+.globals .lbl{font-weight:600;margin-right:6px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.sec h3{font-size:13px;margin:0 0 6px;color:var(--muted);font-weight:600}
+.row{display:flex;gap:8px;align-items:flex-start;padding:3px 4px;border-radius:6px;cursor:pointer}
+.row:hover{background:var(--bg)}
+.row input[type=checkbox],.row input[type=radio]{margin-top:4px;accent-color:var(--accent);flex:none}
+.row .txt{flex:1;min-width:0}
+.row.off .txt{color:var(--off);text-decoration:line-through;text-decoration-color:var(--line)}
+.gap{height:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;vertical-align:baseline;margin:1px 0}
+.seg button{border:0;background:var(--panel);padding:0 8px;cursor:pointer;line-height:22px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff}
+.link{background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:0 4px;font-weight:600}
+.link.need{background:var(--warn-soft);color:var(--warn)}
+.fld{width:7ch;min-width:4ch;padding:0 4px;border:0;border-bottom:1.5px solid var(--accent);background:var(--accent-soft);border-radius:3px 3px 0 0;text-align:center}
+.fld:placeholder-shown{border-bottom-color:var(--warn);background:var(--warn-soft)}
+.lab{display:inline-block;font-size:12px;font-weight:700;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:0 6px;text-decoration:none}
+:root{--ax-l:#d6336c;--ax-s:#1f6feb;--ax-c:#2f9e44}
+@media (prefers-color-scheme: dark){:root{--ax-l:#ff6b9a;--ax-s:#5b9dff;--ax-c:#51cf66}}
+.fig{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg)}
+.fig summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:13px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:8px}
+.figs figure{margin:0}
+.figs svg{width:100%;max-width:300px;height:auto;display:block;margin:0 auto}
+.figs figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.figs{--bone:#c9ced6;--bone-dark:#9aa2ad}
+@media (prefers-color-scheme: dark){.figs{--bone:#56606d;--bone-dark:#3d4550}}
+.figs .bone{fill:var(--bone);fill-opacity:.55;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}
+.figs .b-rad{fill:var(--bone-dark);fill-opacity:.7}
+.figs .faint .bone{fill-opacity:.25;stroke-opacity:.35}
+.figs .ax-l{stroke:var(--ax-l);stroke-width:2.5}
+.figs .ax-l.dash{stroke-dasharray:7 5}
+.figs .ax-l-dot{fill:var(--ax-l)}
+.figs .ax-s{stroke:var(--ax-s);stroke-width:2.5}
+.figs .ax-c{stroke:var(--ax-c);stroke-width:2.5}
+.figs .ax-c-dot{fill:var(--ax-c)}
+.figs .arc{fill:none;stroke:var(--ink);stroke-width:2}
+.figs .ang{font:700 15px system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.figs .lbl{font:11px system-ui,sans-serif;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.figs .lbl.l{fill:var(--ax-l)} .figs .lbl.s{fill:var(--ax-s)} .figs .lbl.c{fill:var(--ax-c)}
+.stp{display:inline-flex;align-items:center;gap:1px;vertical-align:baseline}
+.stp button{border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:9px;line-height:18px;width:18px;padding:0;border-radius:4px;cursor:pointer}
+.stp button:hover{color:var(--accent);border-color:var(--accent)}
+.stp .fld{margin:0 2px}
+.defekt{padding:2px 0}
+.defekt b{display:inline-block;min-width:5.5em;font-weight:600}
+.free{width:100%;margin-top:6px;min-height:34px;padding:6px 8px;border:1px dashed var(--line);border-radius:6px;background:transparent;resize:vertical}
+.empty{color:var(--muted);padding:40px 0}
+
+/* Preview */
+.prev{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.prev header{display:flex;gap:8px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.prev header h2{font-size:15px;margin:0;flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 10px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:active{transform:translateY(1px)}
+.out{overflow:auto;padding:12px 16px 40px;flex:1}
+.osec{margin-bottom:14px}
+.osec .h{display:flex;align-items:center;gap:8px;font-weight:600;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.osec .h span{flex:1}
+.osec .h button{font-size:11px;padding:1px 8px;text-transform:none;letter-spacing:0}
+.osec pre{white-space:pre-wrap;font:inherit;margin:4px 0 0}
+.hole{background:var(--warn-soft);color:var(--warn);border-radius:3px;padding:0 2px}
+.sepbar{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.warnbar{margin:10px 16px 0;padding:8px 10px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:13px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:7px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+
+@media (max-width:1150px){
+  .app{grid-template-columns:240px minmax(0,1fr);height:auto;min-height:100vh}
+  .prev{grid-column:2;border-left:0;border-top:1px solid var(--line)}
+  .side{position:sticky;top:var(--top);height:calc(100vh - var(--top));grid-row:1 / span 2}
+}
+@media (max-width:760px){
+  .app{display:block}
+  .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .oplist{max-height:40vh}
+  .main{padding:16px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Notatgenerator</div>
+  <nav class="tabs" id="tabs">
+    <button data-mod="op">Operationsnotater</button>
+    <button data-mod="obj">Objektiv</button>
+    <button data-mod="gen">Genoptræningsplaner</button>
+  </nav>
+</header>
+<div class="app">
+  <aside class="side">
+    <header>
+      <h1 id="modtitle">Operationsnotater</h1>
+      <input id="search" class="search" type="search" placeholder="Søg…">
+    </header>
+    <nav id="oplist" class="oplist"></nav>
+  </aside>
+
+  <main class="main" id="editor"></main>
+
+  <section class="prev">
+    <header>
+      <h2>Færdig tekst</h2>
+      <button class="btn" id="reset" title="Nulstil valg for denne operation">Nulstil</button>
+      <button class="btn primary" id="copyAll">Kopiér alt</button>
+    </header>
+    <div class="sepbar" id="sepbar">
+      <span>Sætninger adskilles med</span>
+      <span class="seg"><button data-sep="br" title="Blødt linjeskift – bliver ikke til nye afsnit i EPJ">Linjeskift</button><button data-sep="space" title="Alle sætninger i ét afsnit">Mellemrum</button></span>
+    </div>
+    <div id="warn"></div>
+    <div class="out" id="out"></div>
+  </section>
+</div>
+<div class="toast" id="toast">Kopieret</div>
+
+<script>
+/* =====================================================================
+   SKABELON-SYNTAKS (én tekstlinje = én sætning med afkrydsning)
+   - almindelig linje ............ slået til som standard
+   - "- " foran ................... slået fra som standard
+   - "(*) " / "( ) " foran ........ radioknap (én valgt pr. gruppe, valgt / ikke valgt)
+   - "--" ......................... skiller to radiogrupper ad
+   - {a|b|c} ...................... valgmulighed i teksten (*foran = standard)
+   - {@side:højre|venstre} ........ følger det fælles side-valg øverst
+   - {@finger} .................... følger det fælles finger-valg øverst
+   - [ml] / [dage=3] .............. tekstfelt (med evt. standardværdi)
+   - "&NAVN" ...................... indsætter fælles linjer fra SHARED
+   ===================================================================== */
+
+const SHARED = {
+  ANAEST: [
+    "(*) Lokal anæstesi Lidokain m. adrenalin 20 mg/5µg/ml i alt [ml] ml.",
+    "( ) Generel anæstesi.",
+    "( ) IC-blok (infraklavikulært-blok).",
+    "( ) Generel anæstesi og IC-blok (infraklavikulært-blok).",
+    "( ) IV-regional anæstesi."
+  ],
+  HAEMO: ["Undervejs er hæmostasen sikret med diatermi."],
+  BLOD: ["Blodtomheden løsnet efter [min] minutter."],
+  // #slynge = slås automatisk til, når der vælges IC-blok under Anæstesitype
+  SLYNGE: ["#slynge Hånden skal blive i slyngen og bæres som en baby, til den er \"vågnet op\", og patienten har fuld førlighed."],
+  PJECE: ["Patienten bør følge vejledning i pjecen \"Gode råd – Efter operation i hånden\"."],
+  TOER: ["{*Forbindingen|Gipsen|Forbindingen/gipsen} skal altid holdes tør. Hvis den bløder igennem eller ved et uheld bliver våd, skal du kontakte Ortopædkirurgisk Ambulatorium, tlf. 65412700, skadestuen eller egen læge."],
+  TOER_GIPS: ["{Forbindingen|Gipsen|*Forbindingen/gipsen} skal altid holdes tør. Hvis den bløder igennem eller ved et uheld bliver våd, skal du kontakte Ortopædkirurgisk Ambulatorium, tlf. 65412700, skadestuen eller egen læge."],
+  BAD: ["Brusebad gennemføres med plastikpose til beskyttelse af forbindingen."],
+  PLASTER: ["{*Plaster/forbindingen|Forbindingen} må fjernes efter [dage=3] dage. Såret må bruses over og duppes med et rent håndklæde eller lufttørre. Når såret er tørt, kan der påsættes almindeligt hæfteplaster. Plasteret kan skiftes efter behov."],
+  TRAAD: ["Trådfjernelse efter 12-14 dage {hos egen læge|i Ortopædkirurgisk Ambulatorium}."],
+  KONTROL: ["- Kontrol ved {operatør|sygeplejerske} efter [antal] {dage|uger}."],
+  INFEKTION: ["Ved tegn på betændelse (tiltagende smerter, rødme omkring såret, feber, pus fra såret) kontakt Ortopædkirurgisk Ambulatorium. Weekend og helligdage samt hverdage efter kl. 15.00 kontaktes vagtlæge eller skadestue."],
+  ENGLEHUD: ["Anbefales anvendelse af \"englehud\" (Micropore™ 3M) på cikatricen i op til 6 måneder efter operation."],
+  PAMOL: ["Smertebehandling: Tablet Pamol 500 mg, 2 tabletter x 4 daglig."],
+  IPREN: ["Ved behov kan suppleres med: Tablet Ipren 400 mg x 3 daglig."],
+  MORFIN: ["- Mod stærke smerter medgives Tablet Morfin 10 mg, [stk] stk. til brug ved behov."],
+  MORFIN_ON: ["Mod stærke smerter medgives Tablet Morfin 10 mg, [stk] stk. til brug ved behov."],
+  ANAEST_GEN: [
+    "(*) Generel anæstesi.",
+    "( ) IC-blok (infraklavikulært-blok).",
+    "( ) Generel anæstesi og IC-blok (infraklavikulært-blok)."
+  ],
+  TOER_G: ["{Forbindingen|*Gipsen|Forbindingen/gipsen} skal altid holdes tør. Hvis den bløder igennem eller ved et uheld bliver våd, skal du kontakte Ortopædkirurgisk Ambulatorium, tlf. 65412700, skadestuen eller egen læge."],
+  GIPS: ["Gipsen lades urørt til kontrol. Hvis gipsen gnaver eller trykker, skal du kontakte Ortopædkirurgisk Ambulatorium."],
+  MED_STOR: [
+    "Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage.",
+    "Tablet Ibumetin 200 mg 2 stk. 4 gange dagligt i 2-3 dage.",
+    "Tablet Morfin 10 mg ved behov i det første døgn efter operation. Medgives [stk=6] stk."
+  ],
+  DIAG_CMC: [
+    "( ) DM180 Primær dobbeltsidig artrose i tommelfingers rodled",
+    "(*) DM181 Primær enkeltsidig artrose i tommelfingers rodled",
+    "( ) DM181A Primær artrose i tommelfingers rodled UNS",
+    "( ) DM182 Posttraumatisk dobbeltsidig artrose i tommelfingers rodled",
+    "( ) DM183 Posttraumatisk enkeltsidig artrose i tommelfingers rodled",
+    "( ) DM183A Posttraumatisk artrose i tommelfingers rodled UNS",
+    "( ) DM184 Anden form for sekundær bilateral artrose i tommelfingers rodled",
+    "( ) DM185 Anden form for sekundær enkeltsidig artrose i tommelfingers rodled",
+    "( ) DM185A Sekundær artrose i tommelfingers rodled UNS"
+  ],
+  DIAG_FLEKSOR: [
+    "( ) DS660 Læsion af lang fleksorsene til tommelfinger i håndled eller hånd",
+    "(*) DS661 Læsion af fleksorsene til anden specificeret finger i håndled eller hånd",
+    "( ) DS666 Multiple læsioner af fleksormuskler eller sener i håndled eller hånd"
+  ],
+  PROC_FLEKSOR: [
+    "( ) KNDL40 Sutur eller reinsertion af fleksorsene i håndled eller hånd",
+    "(*) KNDL40A Sutur af fleksorsene i håndled eller hånd",
+    "( ) KNDL40B Reinsertion af fleksorsene i håndled eller hånd"
+  ],
+  DIAG_LIG: [
+    "( ) DT923 Følgetilstand efter luksation eller distorsion i overekstremitet",
+    "( ) DT922A Følgetilstand efter fraktur i håndled",
+    "(*) DS633 Traumatisk ruptur af ligament i håndled eller hånd"
+  ],
+  SKAF_EFTER: [
+    "Efter 3 uger fjernelse af gips og suturer i ambulatoriet.",
+    "Anlæggelse af aftagelig håndledsskinne (må tages af i forbindelse med bad og øvelser), instruktion i genoptræning af håndled. Medgives pjecen \"Genoptræn dit håndled\".",
+    "Efter 6 uger ophøres med brug af skinne."
+  ],
+  BARN_ROLIG: ["Så vidt muligt roligt regime det første døgn. Herefter må barnet bruge hånden frit. Dog frarådes voldsom fysisk aktivitet."],
+  BARN_HJEM: [
+    "Barnet skal passes i hjemmet af forældre [dage] dage postoperativt.",
+    "Barnet må komme i daginstitution efter [dage] dage."
+  ],
+  BARN_MED: [
+    "Smertebehandling: Mikstur Panodil (24 mg/ml) eller suppositorier (125 eller 250 mg), 50 mg/kg fordelt på 3-4 doser samt Mikstur Bonyl (25 mg/ml), 10 mg/kg fordelt på 2 doser.",
+    "- «8 kg» Mikstur Panodil (24 mg/ml) 4,2 ml 4 gange dagligt eller suppositorier Panodil 125 mg 4 gange dagligt. Suppleres med Mikstur Bonyl (25 mg/ml) 1,6 ml 2 gange dagligt.",
+    "- «10 kg» Mikstur Panodil (24 mg/ml) 5,2 ml 4 gange dagligt eller suppositorier Panodil 125 mg 4 gange dagligt. Suppleres med Mikstur Bonyl (25 mg/ml) 2 ml 2 gange dagligt.",
+    "- «12 kg» Mikstur Panodil (24 mg/ml) 6,2 ml 4 gange dagligt eller suppositorier Panodil 125 mg 4 gange dagligt. Suppleres med Mikstur Bonyl (25 mg/ml) 2,4 ml 2 gange dagligt.",
+    "- «15 kg» Mikstur Panodil (24 mg/ml) 8 ml 4 gange dagligt eller suppositorier Panodil 125 mg 4 gange dagligt. Suppleres med Mikstur Bonyl (25 mg/ml) 3 ml 2 gange dagligt.",
+    "- «17-18 kg» Mikstur Panodil (24 mg/ml) 9 ml 4 gange dagligt eller suppositorier Panodil 250 mg 4 gange dagligt eller smeltetablet Panodil 250 mg 4 gange dagligt. Suppleres med Mikstur Bonyl (25 mg/ml) 3,4 ml 2 gange dagligt."
+  ],
+  REPLANT_POST: [
+    "Hånden lejres på \"skråkile\" uden tildækning (kan maskere en reel pulpatemperatur).",
+    "1. døgn gøres observation af hånd/fingre inkl. pulpatemperaturmåling x 1/time, og patienten skal forblive i sengen med tilladelse til let elevation af hovedgærdet; skråkilen \"følger med\".",
+    "Kateter à demeure seponeres døgnet efter operationen, herefter toilettilladelse.",
+    "Patienten skal de første døgn tilbydes rigelig væske per os.",
+    "2. døgn til udskrivelse gøres observation af hånd/fingre inkl. pulpatemperaturmåling.",
+    "3. døgn slukkes smertepumpen. 4. døgn seponeres smertepumpen. Skiftning af forbinding.",
+    "Inden udskrivelsen følges patienten til ergoterapien for at \"hilse på\" og få udleveret luffe. Under transporten til ergoterapien skal den traumatiserede hånd være pakket ind i tæppe. Plejepersonalet aftaler telefonisk tid til muffeudlevering med ergoterapien, og der sendes henvisning på muffen.",
+    "Udskrivelse efter 5-7 døgn.",
+    "Efter 3 uger indlægges patienten på patienthotel til intensiv ergoterapeutisk træning. Herefter etableres genoptræning lokalt.",
+    "Efter 4-5 uger seponering af K-tråde.",
+    "Efter 3 måneder klinisk kontrol i ambulatoriet. Vurdering af behov for yderligere kontroller eller ergoterapeutisk vejledning.",
+    "Sygemelding afhængigt af erhverv, op til 6-12 uger."
+  ],
+  REPLANT_MED: [
+    "Karudvidende og antikoagulerende: Aksillært kateter med Naropin 0,2 %, 5-10 ml/time.",
+    "Inj. Fragmin 5000 IE x 1 s.c. indtil udskrivelse.",
+    "- Antibiotika: [antibiotika].",
+    "Mod smerter: Inj. Morfin [dosis].",
+    "Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til 14 dage.",
+    "Tablet Ibumetin 200 mg 2 stk. 4 gange dagligt i op til 14 dage."
+  ],
+  REPLANT_BESKR: [
+    "Der anlægges blodtomhed.", "Læsionerne eksploreres, der gøres ovenstående fund.",
+    "Herefter gøres osteosyntese af [knogle] med K-tråde.",
+    "Sutur af fleksorsener a.m. Adelaide med MaxBraid {3-0|4-0}, epitendinøs sutur med Ethilon 6-0.",
+    "Sutur af ekstensorsener med MaxBraid 4-0.",
+    "Sutur af nerver med Ethilon {7-0|9-0}.",
+    "Blodtomheden løsnet efter [min] minutter.",
+    "Arterieanastomose end-to-end volart {radialt|ulnart|radialt og ulnart} med Ethilon {10-0|11-0}.",
+    "Veneanastomose end-to-end dorsalt på [antal=2] vener med Ethilon 11-0.",
+    "Der observeres temperaturstigning fra [°] grader til [°] grader."
+  ],
+  ELEV_POST: [
+    "Elevation af hånden.",
+    "Medgives pjecen \"Gode råd – Efter operation af hånden\".",
+    "Må bruge hånden efter evne.",
+    "Om 2-3 døgn må forbindingen reduceres til plaster.",
+    "Efter 10-14 dage suturfjernelse {hos egen læge|hos sygeplejerske i Ortopædkirurgisk Ambulatorium}."
+  ],
+  PLEXUS_POST: [
+    "Kan udskrives, når velbefindende efter anæstesi, uden yderligere lægelig kontrol.",
+    "Skal anvende fikseret mitella i 3 uger.",
+    "I forbindelse med hygiejne må armen abduceres 45 grader.",
+    "Finger- og håndfunktion må gerne vedligeholdes.",
+    "Plaster må fjernes efter 3 dage. Såret må bruses over og duppes med et rent håndklæde eller lufttørre. Når såret er tørt, kan der påsættes almindeligt hæfteplaster. Plasteret kan skiftes efter behov.",
+    "Syet med selvopløselig tråd.",
+    "Efter 3 uger telefonisk opfølgning. Må herefter genoptage vanlig genoptræning af armen.",
+    "Efter 3 måneder klinisk kontrol i plexusambulatoriet eller dobbelttid ved undertegnede. Opstart af specifikke øvelser efter nerveflytning.",
+    "Ved tegn på betændelse (tiltagende smerter, rødme omkring såret, feber, pus fra såret) kontakt Ortopædkirurgisk Ambulatorium. Weekend og helligdage samt hverdage efter kl. 15.00 kontaktes vagtlæge eller skadestue."
+  ],
+  ARTRO_FUND: [
+    "«Klinisk us. i GA» Ulnar ballottement-test med håndleddet i neutral: {positiv|*negativ}; fuld supination: {positiv|*negativ}; fuld pronation: {positiv|*negativ}.",
+    "«Radiokarpalt» Scaphoideum- og lunatumfacetten på radius findes med {normal brusk|bruskforandring grad 1|bruskforandring grad 2|bruskforandring grad 3|bruskforandring grad 4}.",
+    "TFCC testet med krog og fundet {normalt|med læsion Palmer 1A|med læsion Palmer 1B|med læsion Palmer 1C|med læsion Palmer 1D|med læsion Palmer 2A-E}.",
+    "Brusken på os scaphoideum, os lunatum og os triquetrum findes med {normal brusk|bruskforandring grad 1|bruskforandring grad 2|bruskforandring grad 3|bruskforandring grad 4}.",
+    "SL-ligamentet fremstår {normalt|slapt|hæmoragisk|med delvis læsion|med total læsion}.",
+    "LT-ligamentet fremstår {normalt|slapt|hæmoragisk|med delvis læsion|med total læsion}.",
+    "Radiolunate (RL) ligament fremstår {normalt|slapt|hæmoragisk|med delvis læsion|med total læsion}.",
+    "Radioscaphocapitate (RSC) ligament fremstår {normalt|slapt|hæmoragisk|med delvis læsion|med total læsion}.",
+    "Der er {ingen|let|moderat|svær} synovit svarende til {radiale recessus|dorsale recessus|omkring TFCC}.",
+    "«Midtkarpalt» STT-leddet {visualiseret med normal brusk|visualiseret med bruskforandring grad 1-2|visualiseret med bruskforandring grad 3-4|ikke visualiseret}.",
+    "Lunatum findes {med medial facet (Viegas type II)|uden medial facet (Viegas type I)}.",
+    "Brusken på os scaphoideum, os lunatum, os triquetrum, os capitatum og os hamatum (HALT-artrose) findes {normal|med forandring grad 1|med forandring grad 2|med forandring grad 3|med forandring grad 4}.",
+    "SL-ligamentet testes med krog og findes {normalt|med Geissler grad 1 løshed|med Geissler grad 2 løshed|med Geissler grad 3 løshed|med Geissler grad 4 løshed}.",
+    "LT-ligamentet testes med krog og findes {normalt|med Geissler grad 1 løshed|med Geissler grad 2 løshed|med Geissler grad 3 løshed|med Geissler grad 4 løshed}.",
+    "{Ingen løshed|Løshed} mellem hamatum og capitatum."
+  ],
+  ARTRO_PORTAL: [
+    "Armen placeret i traktionstårn.",
+    "Efter anlæggelse af blodtomhed laves to korte længdegående hudincisioner ved håndleddet medialt og lateralt for 4. ekstensorkulisse.",
+    "Med pean og stump trokar anlægges portal 3-4 og 4-5.",
+    "Radiokarpalleddet gennemgås systematisk – der gøres ovenstående fund.",
+    "Herefter anlægges gennem samme hudincisioner med pean og stump trokar portal RMC og UMC.",
+    "Midtkarpalleddet gennemgås systematisk – der gøres ovenstående fund."
+  ],
+  PJECE_ARTRO: ["Patienten bør følge vejledning i pjecen \"Gode råd – Efter operation i hånden\" og medgives, hvis ikke allerede udleveret, \"Kikkertundersøgelse af håndled\"."],
+  FLEKSOR_A: [
+    "Hånden eleveres i armpose.",
+    "#slynge Skal anvende fikseret mitella (armslynge), indtil armen er helt \"vågen\" efter bedøvelsen.",
+    "Medgives pjecen \"Gode råd – Efter operation af hånden\".",
+    "Der skrives genoptræningsplan til specialiseret genoptræning.",
+    "Ergoterapien er kontaktet telefonisk."
+  ],
+  FLEKSOR_B: [
+    "I ergoterapien udstyres patienten med skinne, som skal anvendes i 4+2 uger.",
+    "2 uger postoperativt: Suturfjernelse i ambulatoriet ved sygeplejerske.",
+    "6 uger postoperativt: Lægekontrol i ergoterapien.",
+    "4 uger postoperativt må patienten bladre i avis/ugeblad, tage briller af/på, tage løstsiddende tøj på og drikke af pap-/plastikkrus. Patienten må løfte under 100 g.",
+    "6 uger postoperativt må hånden bruges til meget lette ADL-aktiviteter – undgå at bruge kræfter (spisning, løs påklædning, lettere madlavning inkl. at skære lette grøntsager (tomat, agurk, squash), jogge på plant underlag).",
+    "8 uger postoperativt må hånden bruges til aktiviteter med moderat belastning som lettere husligt arbejde og at spille guitar/klaver. Patienten må køre roligt på kondicykel – ikke spinning.",
+    "10 uger postoperativt må hånden bruges til almindeligt arbejde som lettere fabriksarbejde, almindeligt kontorarbejde, almindeligt havearbejde, hårdt rengøringsarbejde, støvsugning og vride klude samt spinning. Patienten må bruge hånden til bilkørsel.",
+    "12 uger postoperativt må patienten udføre hårdt fysisk arbejde som tungt fabriksarbejde, håndværksarbejde, tung patientpleje, jord & beton og må løbe på ujævnt underlag.",
+    "16 uger postoperativt må hånden bruges til kontaktsport som redskabsgymnastik, håndbold og boksning.",
+    "Sygemelding afhængigt af erhverv [uger=6-12] uger. Tungt belastende arbejde frarådes de første 12 uger postoperativt.",
+    "Anbefales anvendelse af \"englehud\" (Micropore™ 3M) på cikatricen i op til 6 måneder efter operation.",
+    "Kørselsforbud: Der må ikke føres bil før tidligst efter 10 uger."
+  ]
+};
+
+/* "postop" i en operation vises under "Konklusion og plan".
+   "implantater" vises kun, når operationen har linjer til det. */
+const SECTIONS = [
+  ["indikation","Indikation"],
+  ["anaest","Anæstesitype"],
+  ["diag","Diagnoser"],
+  ["proc","Procedurer"],
+  ["patologi","Peroperativ patologi"],
+  ["beskrivelse","Operationsbeskrivelse"],
+  ["implantater","Anvendte implantater / proteser"],
+  ["konklusion","Konklusion og plan"],
+  ["medicin","Ordination af medicin"]
+];
+
+const OPS = {
+  cts_aaben: {
+    title: "Karpaltunnelsyndrom – åben",
+    indikation: ["{ENG-verificeret|Klinisk og anamnestisk} {@side:højresidig|venstresidig} karpaltunnelsyndrom."],
+    anaest: ["&ANAEST"],
+    diag: ["DG560 Karpaltunnelsyndrom"],
+    proc: ["KACC51 Spaltning af karpaltunnelen"],
+    patologi: ["- Hyperæmi af n. medianus.", "- N. medianus timeglasformet med kompression svt. centralt i karpaltunnelen."],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed laves {kort|klassisk} længdegående incision over karpalligamentet.",
+      "Stumpt gennem subcutis.", "Fascia palmaris deles med saks.", "Retinaklet deles ulnart med kniv.",
+      "Spalter yderligere både proksimalt og distalt med saks til frie forhold.",
+      "Nervus medianus inspiceres, der gøres ovenstående fund.",
+      "&HAEMO", "Huden lukkes med Ethilon 4-0.", "Der pålægges Mepilex transfer, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "- &SLYNGE", "&PJECE", "&TOER", "&BAD",
+      "Den bløde del af forbindingen og Transfer fjernes om 3 dage. Herefter almindeligt plaster, som skiftes dagligt og ved behov.",
+      "Suturer og plaster fjernes {hos egen læge|hos sygeplejerske i Ortopædkirurgisk Ambulatorium} om 12-14 dage.",
+      "Må bruge hånden efter evne.",
+      "Det forventes, at patienten kan genoptage arbejde efter [uger=4-6] uger.",
+      "Det forventes, at patienten kan genoptage vanlige sportsaktiviteter efter [uger=6] uger.",
+      "Der frarådes bilkørsel i [uger=2] uger.",
+      "&INFEKTION",
+      "(*) Afsluttes fra håndkirurgisk regi.",
+      "( ) Opfølgende kontrol om [uger] uger i Ortopædkirurgisk Ambulatorium."
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN"]
+  },
+
+  cts_skopisk: {
+    title: "Karpaltunnelsyndrom – skopisk (ECTR)",
+    indikation: ["{ENG-verificeret|Klinisk og anamnestisk} {@side:højresidig|venstresidig} karpaltunnelsyndrom."],
+    anaest: ["Lokal anæstesi Lidokain m. adrenalin 20 mg/5µg/ml i alt [ml] ml."],
+    diag: ["DG560 Karpaltunnelsyndrom"],
+    proc: ["KACC61 Spaltning af karpaltunnelen"],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed laves tværgående incision ved håndleddets distale bøjefure, lige ulnart for m. palmaris longus.",
+      "Fascien åbnes med saks.", "Indfører synovialløsner, dilaterer x 2.", "Skopet indføres – godt overblik.",
+      "Karpalligamentet spaltes under skopisk vejledning.", "Indfører skopet på ny – frie forhold.",
+      "Spalter herefter distale del af fascia antebrachii med saks.",
+      "&HAEMO", "Huden lukkes med {Ethilon 4-0|Dafilon 4-0}.", "Der pålægges Mepilex Transfer, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "- &SLYNGE",
+      "Elevation af hånden.",
+      "Medgives pjecen \"Gode råd – Efter operation i hånden\" og, hvis ikke allerede udleveret, \"Nerve klemt ved håndleddet – operation for karpaltunnelsyndrom\".",
+      "Må bruge hånden efter evne.",
+      "Om 2-3 døgn må forbindingen reduceres til plaster.",
+      "Efter 10-14 dage suturfjernelse ved egen læge.",
+      "Opfølgende kontrol om [uger=6-8] uger.",
+      "- &INFEKTION"
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=7] dage."]
+  },
+
+  springfinger: {
+    title: "Springfinger",
+    indikation: ["Springfinger på {@side:højre|venstre} {@finger} finger.", "Forsøgt behandling med steroidblokade uden langvarig effekt."],
+    anaest: ["&ANAEST"],
+    diag: ["DM653 Digitus saltans"],
+    proc: ["KNDM49 Spaltning af seneskede i håndled"],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed laves tværgående incision over A1-pulley {@side:højre|venstre} {@finger} finger.",
+      "Stumpt til fleksorseneskeden.", "A1-pulleyen spaltes med kniv.",
+      "Spalter yderligere proksimalt og distalt med saks.", "Senen lukseres frem og bevæges frit.",
+      "&HAEMO", "Huden lukkes med Dafilon 4-0.", "Der pålægges Mepilex transfer, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "- &SLYNGE", "&PJECE", "Må bruge hånden efter evne.", "&TOER", "&BAD", "&PLASTER", "&TRAAD", "&INFEKTION",
+      "Sygemelding i alt [uger=2] uger fra d.d.", "Bilkørsel tillades [tid=3 dage] efter operationen.", "&KONTROL"
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN"]
+  },
+
+  dequervain: {
+    title: "De Quervain",
+    indikation: ["Smerter over processus styloideus radii på {@side:højre|venstre} side.", "Forsøgt behandling med steroidblokade uden langvarig effekt."],
+    anaest: ["&ANAEST"],
+    diag: ["DM654 Tenovaginitis styloideae radii"],
+    proc: ["KNDM49 Spaltning af seneskede i håndled"],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed laves tværgående incision 1½ cm proksimalt for processus styloideus radii.",
+      "Nervegrene fra n. radialis identificeres og skånes.", "Stumpt til retinaklet.", "1. ekstensorkulisse spaltes.",
+      "Herefter kontrolleres, at samtlige septae i kulissen er spaltet.",
+      "&HAEMO", "Huden lukkes med Ethilon 4-0.", "Der pålægges Mepilex transfer, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "- &SLYNGE", "&PJECE", "&TOER", "&BAD", "&PLASTER", "&TRAAD", "&INFEKTION",
+      "Sygemelding i alt [uger=2] uger fra d.d.", "Bilkørsel tillades [tid=3 dage] efter operationen.", "&KONTROL"
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=7] dage."]
+  },
+
+  drf_volar: {
+    title: "Distal radiusfraktur – volar plade",
+    indikation: ["Disloceret {@side:højresidig|venstresidig} distal radiusfraktur."],
+    anaest: ["(*) Generel anæstesi.", "( ) IC-blok (infraklavikulært-blok).", "( ) Generel anæstesi og IC-blok (infraklavikulært-blok)."],
+    diag: [
+      "(*) DS525 Fraktur af distale ende af radius", "( ) DS525A Bartons fraktur", "( ) DS525B Colles' fraktur", "( ) DS525C Smiths fraktur",
+      "--",
+      "(*) ZDS01 Frakturstilling – forskudt", "( ) ZDS02 Frakturstilling – uforskudt"
+    ],
+    proc: ["KNCJ65 Int. fiks. m. plade/skruer af fraktur i dist. del af radius"],
+    patologi: ["- AO-klassifikation: [AO]."],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Længdegående incision af huden volart over FCR.",
+      "FCR holdes ulnart, og bunden af seneskeden spaltes.", "Stumpt til m. pronator quadratus, som løsnes radialt.",
+      "Frakturen oprenses med lüer og reponeres, holdes temporært med {K-tråde|knoglelus}.",
+      "Skinnen påsættes og fikseres temporært med K-tråde, kontrolleres i gennemlysning og tilpasses indtil tilfredsstillende position.",
+      "Skinnen fikseres med i alt [antal] skruer distalt og [antal] skruer proksimalt.",
+      "Endelig osteosyntese kontrolleres i gennemlysning og findes tilfredsstillende.",
+      "Skruelængden vurderes, ingen skruer findes for lange.",
+      "SL-ligament og DRUJ testes i gennemlysning og findes stabile.",
+      "&HAEMO", "M. pronator quadratus reinsereres med Vicryl 4-0.", "Huden lukkes med Ethilon 4-0.",
+      "Der pålægges Mepilex, fluff, soft-band, dorsal gips og crepebind.", "&BLOD"
+    ],
+    implantater: ["(*) DePuy Synthes Variable Angle LCP® Two-Column Volar Distal Radius Plate 2.4.", "( ) Acumed® Acu-Loc® 2 Wrist Plating System."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, og må maksimalt belaste med 2 kg.",
+      "Efter 2 uger fjernelse af gips og suturer i {ambulatoriet|sygeplejeambulatoriet}.",
+      "Anlæggelse af aftagelig håndledsskinne (skinnen må fjernes i forbindelse med bad og øvelser).",
+      "Instruktion i genoptræning, skal medgives pjecen \"Brækket håndled\".",
+      "Efter 5 uger ophører brug af skinne.",
+      "Telefonisk kontrol ved {ergoterapeut|sygeplejeambulatoriet}. Vurdering af behov for yderligere kontroller eller ergoterapeutisk vejledning.",
+      "Sygemelding i alt [uger=6-12] uger fra d.d.", "Bilkørsel tillades [tid=6 uger] efter operationen.", "&INFEKTION"
+    ],
+    medicin: ["&PAMOL", "&IPREN", "Mod stærke smerter medgives Tablet Morfin 10 mg, [stk] stk. til brug ved behov."]
+  },
+
+  ganglion_dorsal: {
+    title: "Ganglion – håndled, dorsalt",
+    indikation: ["{@side:Højresidigt|Venstresidigt} dorsalt {radialt|ulnart|centralt} ganglion."],
+    anaest: ["&ANAEST"],
+    diag: ["DM674 Ganglion"],
+    proc: ["KNDM39 Excision af synovialganglie i hånd"],
+    patologi: ["Dorsalt håndledsganglion udgående fra [udspring=SL-ligamentet]."],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed tværgående incision dorsalt over gangliet.", "Subkutane nerver skånes.",
+      "Gangliet frilægges og stilken følges til kapslen.", "Gangliet og dets stilk fjernes ned til kapslen.",
+      "Et mindre hul i kapslen lades åbent.", "&HAEMO", "Huden lukkes med Ethilon 5-0.",
+      "Der lægges lokal anæstesi med Marcain (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml] ml omkring cikatricen.",
+      "Der pålægges Mepilex transfer, fluff og soft-band.", "&BLOD"
+    ],
+    postop: [
+      "- &SLYNGE", "&PJECE", "&TOER", "&BAD", "&PLASTER", "&TRAAD", "&INFEKTION",
+      "Sygemelding i alt [uger=2] uger fra d.d.", "Bilkørsel tillades [tid=3 dage] efter operationen.", "&ENGLEHUD", "&KONTROL"
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage."]
+  },
+
+  dupuytren: {
+    title: "Dupuytrens kontraktur",
+    indikation: [
+      "Dupuytrens kontraktur på {@side:højre|venstre} hånds {@finger} finger.",
+      "{@defekt}"
+    ],
+    anaest: ["(*) Generel anæstesi.", "( ) IC-blok (infraklavikulært-blok).", "( ) Generel anæstesi og IC-blok (infraklavikulært-blok).", "( ) IV-regional anæstesi."],
+    diag: ["(*) DM720 Dupuytrens kontraktur", "( ) DM720A Fasciitis palmaris (Dupuytren), recidiv"],
+    proc: ["(*) KNDM19 Resektion eller excision af fascie i håndled eller hånd", "( ) KNDM19A Resektion eller excision af fascie i håndled", "( ) KNDM19B Resektion eller excision af fascie i hånd"],
+    beskrivelse: [
+      "Optegner Brunner-incision.", "Der anlægges blodtomhed.", "Incision af huden.", "Hudlapper løftes.",
+      "Kar-/nervebundt opsøges ved basis af proksimale phalanx bilateralt.", "Kar-/nervebundtet fridissekeres.",
+      "Herefter \"høstes\" Dupuytren-kontrakturen.", "Kar-/nervebundtet inspiceres og findes intakt.",
+      "&HAEMO", "Der laves Y-plastik for at opnå lukning uden stramning.", "Huden lukkes med Dafilon 5-0.",
+      "Der lægges lokal anæstesi med Marcain (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen.",
+      "Der pålægges Mepilex, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD", "&PLASTER", "&TRAAD", "&INFEKTION",
+      "Sygemelding i alt [uger=2-4] uger fra d.d.", "Bilkørsel tillades [tid=2 uger] efter operationen.", "&KONTROL"
+    ],
+    medicin: ["&PAMOL", "Mod stærke smerter medgives Tablet Morfin 10 mg, [stk=4] stk. til brug ved behov."]
+  },
+
+  cubital: {
+    title: "Cubital tunnel syndrom",
+    indikation: ["{ENG-verificeret|Klinisk og anamnestisk} {@side:højresidigt|venstresidigt} kubitaltunnelsyndrom.", "Manglende bedring efter konservativ behandling."],
+    anaest: ["&ANAEST"],
+    diag: ["DG562 Neuropati i nervus ulnaris"],
+    proc: ["KACC53 Dekompression og løsning af nervus ulnaris"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision af huden over sulcus n. ulnaris.",
+      "Stumpt til kubitaltunnelen under hensyn til kutane nerver, særligt n. cutaneus antebrachii medialis (MABC).",
+      "N. ulnaris opsøges proksimalt, og tunnelen spaltes.",
+      "Herefter spaltes den superficielle fascie mellem de to hoveder af FCU distalt ca. [cm] cm.",
+      "Herefter deles den profunde fascie og muskelfibre, således at nerven er frilagt.",
+      "Proksimalt løsnes ligeledes til frie forhold.", "Nerven er frilagt over i alt [cm] cm.", "Der gøres ovenstående fund.",
+      "&HAEMO", "Huden lukkes med Ethilon 5-0.",
+      "Der lægges lokalanæstesi omkring cikatricen, Marcain m. adrenalin i alt [ml] ml.",
+      "Der pålægges Mepilex, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "- &SLYNGE", "Armen lejres strakt på pude.",
+      "Medgives pjecen \"Gode råd – Efter operation af hånden\" og, hvis ikke allerede udleveret, \"Klemt ulnaris nerve\".",
+      "&TOER", "&BAD",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, skrivning og lignende. Må maksimalt belaste med 5 kg.",
+      "Efter 2 uger fjernelse af suturer og forbinding {hos egen læge|hos sygeplejerske i Ortopædkirurgisk Ambulatorium}.",
+      "Må herefter bruge armen uden restriktioner.",
+      "Forventet sygemelding ca. [uger=6] uger.", "Bilkørsel tillades [tid=2 uger] efter operationen.", "&INFEKTION",
+      "(*) Der er ikke planlagt yderligere opfølgning i ortopædkirurgisk regi.",
+      "( ) Opfølgende kontrol om [uger] uger i Ortopædkirurgisk Ambulatorium."
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=7] dage.", "Tablet Ibumetin 200 mg 2 stk. 4 gange dagligt i 2-3 dage."]
+  },
+
+  fleksorsutur: {
+    title: "Fleksorsenesutur",
+    anaest: ["&ANAEST"],
+    diag: ["&DIAG_FLEKSOR"],
+    proc: ["&PROC_FLEKSOR"],
+    patologi: [
+      "{@side:Højre|Venstre} {@finger} finger:",
+      "Læsion af FDP på niveau med [niveau], svt. zone [zone=2].",
+      "Læsion af FDS på niveau med [niveau], svt. zone [zone=2].",
+      "Ingen læsion af volare nervegrene."
+    ],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision af huden, midtlateral adgang.",
+      "Volare nervegrene og sener inspiceres, der gøres ovenstående fund.",
+      "Herefter gøres sutur af fleksorsener a.m. Adelaide med MaxBraid {3-0|4-0}, epitendinøs sutur med Ethilon 6-0.",
+      "Pulley løsnes og rekonstrueres, så der sikres fri bevægelse af senen.",
+      "Huden lukkes med Ethilon 5-0.", "Der pålægges Mepilex, fluff, soft-band og crepebind.", "- &BLOD"
+    ],
+    postop: ["&FLEKSOR_A", "&FLEKSOR_B"],
+    medicin: ["- &PAMOL", "- &IPREN", "&MORFIN"]
+  },
+
+  hunter1: {
+    title: "Hunter I senerekonstruktion",
+    indikation: ["Ældre fleksorsenelæsion på {@finger} finger. Indikation for eksploration og eventuel rekonstruktion ad modum Hunter."],
+    anaest: ["&ANAEST"],
+    diag: ["&DIAG_FLEKSOR"],
+    proc: ["KNDL70 Excision af fleksorsene i håndled/hånd", "KNDM69B Rekonstruktion af pulleys i hånd"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision af huden, midtlateral adgang.",
+      "Volare nervegrene og sener inspiceres, der gøres ovenstående fund.",
+      "Proksimalt identificeres profundussenen og markeres med Ethilon 4-0 sutur.",
+      "Huden lukkes med Ethilon 5-0.", "Der pålægges Mepilex, fluff, soft-band og crepebind.", "- &BLOD"
+    ],
+    postop: [
+      "- &SLYNGE", "Elevation af hånden.", "Medgives pjecen \"Gode råd – Efter operation af hånden\".",
+      "Må bruge hånden efter evne.", "Henvises til specialiseret ergoterapi mhp. passive øvelser.",
+      "Om 2-3 døgn må forbindingen reduceres til plaster.",
+      "Efter 10-14 dage suturfjernelse {hos egen læge|hos sygeplejerske i Ortopædkirurgisk Ambulatorium}.",
+      "Sygemelding indtil trådfjernelse, ca. 2 uger.",
+      "Skal indkaldes til operation – Hunter II – om [mdr=3] måneder."
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage.", "Tablet Ibumetin 200 mg 2 stk. 4 gange dagligt i op til [dage=14] dage."]
+  },
+
+  hunter2: {
+    title: "Hunter II senerekonstruktion",
+    indikation: ["Rekonstruktion af fleksorsene på {@finger} finger. Tidligere Hunter I-procedure, indikation for Hunter II."],
+    anaest: ["&ANAEST"],
+    diag: ["&DIAG_FLEKSOR"],
+    proc: ["&PROC_FLEKSOR"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision af huden volart over distale phalanx og i palma manus.",
+      "Silikonestaven identificeres proksimalt og distalt.", "\"Motoren\" identificeres i palma manus.",
+      "Gennem to hjælpeincisioner på underarmen høstes palmaris longus-graften.",
+      "Graften fikseres til silikonestaven og trækkes fra palma manus og distalt.",
+      "Senegraften fikseres distalt med MaxBraid 4-0.",
+      "Under passende tension laves Pulvertaft weave af senegraften til \"motoren\".",
+      "Huden lukkes med Ethilon 4-0.", "Der pålægges Mepilex, fluff, soft-band og crepebind.", "- &BLOD"
+    ],
+    postop: ["&FLEKSOR_A", "Skal møde i ergoterapien den [dato]. Forventes at træne en gang ugentligt.", "&FLEKSOR_B"],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage.", "Tablet Ibumetin 200 mg 2 stk. 4 gange dagligt i op til [dage=14] dage."]
+  },
+
+  eip_epl: {
+    title: "Seneflytning EIP til EPL",
+    anaest: ["&ANAEST_GEN", "( ) IV-regional anæstesi."],
+    diag: ["DS662 Læsion af ekstensorsene til tommelfinger i håndled el. hånd"],
+    proc: ["KNDL81 Transposition af ekstensorsene i håndled/hånd"],
+    beskrivelse: [
+      "Der laves seneflytning: EIP til EPL.",
+      "Efter anlæggelse af blodtomhed laves skrå incision over EPL svarende til mellemhånden.", "Der gøres ovenstående fund.",
+      "Længdegående incision over 4. kulisse lige proksimalt for retinaklet. EIP identificeres.",
+      "Herefter laves tværgående incision dorsalt over 2. MCP-led. EIP overskæres. Resterne sutureres til EDC II.",
+      "Senegraften trækkes proksimalt og herefter subkutant distalt ud til resterne af EPL.",
+      "Der gøres senefletning under passende tension. Sutureres med MaxBraid 4-0.",
+      "Huden lukkes med Ethilon 4-0.", "Der anlægges Mepilex, fluff, soft-band, radial kantgips og crepebind.", "- &BLOD"
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, og må maksimalt belaste med ½ kg.",
+      "&TOER_GIPS", "&BAD", "&INFEKTION",
+      "Efter 2 uger skiftning af bandagen og fjernelse af suturer i ambulatoriet.",
+      "Efter 5 uger seponering af gipsskinne og henvisning til ergoterapeutisk træning.",
+      "&ENGLEHUD", "Sygemelding i alt [uger=6] uger fra d.d.", "Bilkørsel tillades [tid=6 uger] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN"]
+  },
+
+  maia: {
+    title: "MAIA tommelrodsledsprotese",
+    anaest: ["&ANAEST_GEN"],
+    diag: ["&DIAG_CMC"],
+    proc: ["KNDB80 Prim. indsæt. af alle komp. protese, finger-/metakarpalled"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Længdegående incision over tommelrodsleddet ud for første kulisse.",
+      "Dorsale gren fra ramus superficialis nervi radialis identificeres og skånes.",
+      "Første kulisse spaltes over APL og EPB.",
+      "Ledkapslen åbnes længdegående, og basis af 1. metakarp frilægges.",
+      "Basis af 1. metakarp afsaves over guide.", "Kaviteten renses op for osteofytter og synovit.",
+      "K-tråd opbores i centrale os trapezium, kontrolleres i gennemlysning.",
+      "Reamer over K-tråd til størrelse {*9|10} mm cup.",
+      "Åbner marvkanalen og reamer op til størrelse {7|*8|9|10}.", "Kaviteten skylles 3 gange.",
+      "Monterer str. {7|*8|9|10} stem.", "Monterer koppen og banker denne i.",
+      "Tester med {M|L|XL} neck. Er helt stabil og ingen impingement i yderstillinger.",
+      "Endelig hals påsættes.", "Protesen testes igen, fortsat stabil.",
+      "Artrotomien lukkes med PremiCron 4-0.", "Huden lukkes med Dafilon 5-0.", "&HAEMO",
+      "Der pålægges Mepilex, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    implantater: ["Groupe Lépine MAÏA tommelrodsledsprotese, dual-mobility: cup str. {*9|10}, stem str. {7|*8|9|10}, hals str. {M|L|XL}."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER", "&BAD", "Forbindingen lades urørt til trådfjernelse.",
+      "Medgives folderen \"Genoptræn din tommelfinger\".",
+      "Fingre og hånd holdes i gang med ubelastede bevægeøvelser i det omfang, bandagen tillader det. Mindre gøremål såsom at knappe knapper, lyne lynlås, spise med bestik og børste tænder kan tillades.",
+      "Efter 3 uger fjernelse af forbinding og suturer {hos egen læge|hos sygeplejerske i Ortopædkirurgisk Ambulatorium}.",
+      "Herefter genoptræner patienten fortsat selv tommelfingeren som beskrevet i det udleverede materiale.",
+      "Patienten skal forvente lette til moderate smerter i ca. 3-9 måneder efter operationen.",
+      "&INFEKTION", "Sygemelding i alt [uger=6-12] uger fra d.d.", "Bilkørsel tillades [tid=6 uger] efter operationen.", "&ENGLEHUD"
+    ],
+    medicin: ["&MED_STOR"]
+  },
+
+  mcp_artrodese: {
+    title: "MCP-artrodese 1. finger",
+    indikation: ["Symptomgivende artrose i 1. MCP-led."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DM190 Primær artrose i andet (andre) led"],
+    proc: ["KNDG44 Artrodese m. intern fiksation i 1. metakarpofalangealled"],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed laves længdegående incision dorsalt over 1. MCP-led.", "EPL spaltes.",
+      "Åbner ind til 1. MCP-led. Kollaterale ligamenter fjernes skarpt.",
+      "Der laves afsavning af basis af proksimale phalanx og caput 1. metakarp.",
+      "Artrodesen fikseres med K-tråde. Stillingen kontrolleres i gennemlysning – accepteres.",
+      "K-tråde afbides over huden, der påsættes perler.", "&HAEMO",
+      "EPL lukkes fortløbende med Ethibond 4-0.", "Huden lukkes med Ethilon 5-0.",
+      "Der pålægges Mepilex transfer, fluff, soft-band, radial gipsskinne og crepebind.", "&BLOD"
+    ],
+    implantater: ["2 stk. K-tråde {1,6|1,25} mm."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD", "&GIPS",
+      "Trådfjernelse efter 12-14 dage i Ortopædkirurgisk Ambulatorium.",
+      "Efter 8 uger klinisk og radiologisk kontrol uden gips (rutine 3) i ambulatoriet (indikation: helingskontrol af artrodese 1. MCP).",
+      "Afhængig af røntgenbilleder eventuel længere gipsbandagering.",
+      "Ved tilfredsstillende heling instruktion i bevægelse. Medgives pjecen \"Genoptræn din tommelfinger\".",
+      "Forventet sygemelding afhænger af erhverv, op til 12 uger."
+    ],
+    medicin: [
+      "Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage.",
+      "Tablet Morfin 10 mg ved behov, max [stk=6] stk.",
+      "(Af hensyn til teoretisk risiko for påvirkning af knogleheling bør NSAID-præparater undgås.)"
+    ]
+  },
+
+  swanson_mcp: {
+    title: "Swanson-protese MCP",
+    indikation: ["Artrose."],
+    anaest: ["&ANAEST"],
+    diag: ["DM159 Polyartrose UNS", "- DT849 Kompl. til intern ortopæd. protese/implantat/transplantat UNS"],
+    proc: ["KNDB80A Prim. indsæt. af alle komp. af protese i fingerled"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Tværgående incision dorsalt. Dissekerer gennem subcutis, dorsale vener skånes.",
+      "Ekstensor-hood'en frilægges.",
+      "- På 2. finger laves incision mellem EDC2 og EIP.",
+      "- På 3. og 4. finger laves parallel incision centralt ulnart.",
+      "- På 5. finger laves incision mellem EDC5 og EDM.",
+      "Ekstensorsene og kapsel trækkes radialt.", "Åbner marvkanal med syl.", "Reames med håndreamer.",
+      "Begge knogleender oprenses med fil og lyr. Der skylles.",
+      "Endelig protese isættes: [finger og størrelse].",
+      "Passende bredde, sidestabil, kan ekstenderes fuldt uden tendens. Lukserer ikke ved fleksion.",
+      "&HAEMO", "Ekstensorsenen lukkes med Ti-Cron 4-0.", "Huden lukkes med Ethilon 5-0.",
+      "Der pålægges Mepilex, fluff, Celona, dorsal gipsskinne og crepebind.", "- &BLOD"
+    ],
+    implantater: ["Wright Medical Group SWANSON Finger Joint Implants, størrelse: [str]."],
+    postop: [
+      "Elevation af hånden.",
+      "Medgives pjecen \"Gode råd – Efter operation af hånden\" og, hvis ikke allerede udleveret, \"Protese til fingerled – Swanson-protese\".",
+      "#slynge Roligt regime med hånden eleveret. Armen skal forblive i mitella, til der er fuld førlighed og sensibilitet.",
+      "&TOER_G",
+      "Henvises til specialiseret ergoterapi i [sted=Kolding] inden for 1 uge fra d.d. mhp. anlæggelse af udriggerskinne og instruktion i genoptræning (evt. natskinne).",
+      "Tid i sygeplejeambulatoriet 14 dage postoperativt til fjernelse af suturer.",
+      "Klinisk kontrol ved undertegnede 6-8 uger postoperativt.",
+      "&INFEKTION", "Sygemeldt fra tungt manuelt arbejde i [uger=12] uger."
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=7] dage.", "Tablet Morfin 10 mg ved behov, medgives [stk=6] stk."]
+  },
+
+  swanson_pip: {
+    title: "Swanson-protese PIP",
+    indikation: ["Artrose."],
+    anaest: ["&ANAEST"],
+    diag: ["DM159 Polyartrose UNS"],
+    proc: ["KNDB80B Prim. indsæt. af alle komp. af protese i fingerled"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "V-formet incision volart over PIP-leddet.",
+      "Åbner A3-pulley. Fleksorsener holdes til side.", "Volarpladen løsnes distalt. Leddet åbnes som shotgun.",
+      "Caput phalangis proximalis afsaves, kollaterale ligamenter skånes.", "Ledfladen på phalanx media afsaves.",
+      "Åbner marvkanal med syl.", "Reames med håndreamer.", "Isætter prøveprotese størrelse [str=0].",
+      "Passende bredde, sidestabil, kan ekstenderes fuldt. Lukserer ikke ved fleksion.",
+      "Begge knogleender oprenses med fil og lyr. Der skylles.", "Endelig protese isættes.",
+      "&HAEMO", "Ekstensorsenen lukkes med Ti-Cron 4-0.", "Huden lukkes med Ethilon 5-0.",
+      "Der pålægges Mepilex, fluff, Celona, dorsal gipsskinne og crepebind.", "- &BLOD"
+    ],
+    implantater: ["Wright Medical Group SWANSON Finger Joint Implants, størrelse: [str=0]."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD",
+      "Forbindingen lades urørt til opstart af ergoterapi.", "Indkaldes til specialiseret ergoterapi inden for 1 uge.",
+      "&TRAAD", "Kontrol ved operatør efter [uger=8] uger.", "&INFEKTION",
+      "Sygemelding i alt [uger=8] uger fra d.d.", "Bilkørsel tillades [tid=8 uger] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON"]
+  },
+
+  weilby: {
+    title: "Weilby artroplastik",
+    indikation: ["Klinisk og radiologisk artrose i {@side:højre|venstre} 1. CMC-led. Ingen effekt af konservativ behandling."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["&DIAG_CMC"],
+    proc: ["KNDG12 Interpositionsartroplastik i 1. karpometakarpalled"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision af huden volart (Wagner-adgang).", "Radiale nervegrene identificeres og skånes.",
+      "1. ekstensorkulisse spaltes.", "Der åbnes til 1. CMC-led med en distalt stilket U-formet lap.",
+      "Trapezium frilægges og fjernes {en bloc|med lyr}.",
+      "Gennem hjælpeincision volart på underarmen høstes ca. 1/3 af FCR.",
+      "Senegraften trækkes ind i kaviteten, vikles omkring sig selv og basis af APL i alt 3 gange.",
+      "Senegraften fikseres med PremiCron 4-0.", "Artrotomien lukkes med PremiCron 4-0.", "Huden lukkes med Dafilon 5-0.",
+      "&HAEMO", "Der pålægges Mepilex, fluff, soft-band, radial gipsskinne og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD", "&GIPS",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, skrivning og lignende. Må maksimalt belaste med 2 kg.",
+      "3 uger postoperativt: Fjernelse af gips og suturer i ambulatoriet ved sygeplejerske.",
+      "Instruktion i genoptræning, og skal medgives pjecen \"Genoptræn din tommelfinger\".",
+      "6-8 uger postoperativt: Telefonkonsultation ved sygeplejerske. Hvis ikke tilfredsstillende forhold, aftales videre plan med læge, evt. yderligere kontroller eller henvisning til ergoterapi.",
+      "Såfremt patienten kan nå basis af 5. finger, og smerterne er aftagende, kan patienten afsluttes, ved behov da lægekontrol 3 måneder postoperativt.",
+      "Sygemelding i alt [uger=12] uger fra d.d.", "Bilkørsel tillades [tid=6 uger] efter operationen.", "&INFEKTION"
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON"]
+  },
+
+  eaton: {
+    title: "Eaton-Littler ligamentrekonstruktion",
+    indikation: ["Symptomgivende instabilitet i {@side:højre|venstre} 1. CMC-led. Radiologisk ikke tegn på artrose."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["(*) DS633 Traumatisk ruptur af ligament i håndled eller hånd", "( ) DT923A Følgetilstand efter distorsion i overekstremitet", "( ) DM242A Ledinstabilitet efter tidligere ligamentskade"],
+    proc: ["KNDE42D Åben rekonstruktion af ligament i håndens led uden fremmed materiale"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision af huden volart (Wagner-adgang).", "Radiale nervegrene identificeres og skånes.",
+      "Thenarmuskulaturen løsnes subperiostalt.", "Leddet inspiceres gennem en volar transversal artrotomi.",
+      "FCR opsøges, og seneskeden spaltes så langt distalt som muligt.",
+      "Herefter løsnes dorsalt over basis af første metakarp. Der laves 3 mm borekanal ca. 1 cm distalt for leddet, vinkelret på neglens plan.",
+      "Gennem hjælpeincision volart på underarmen høstes ca. ½ af FCR, i alt ca. 6 cm.",
+      "Senegraften trækkes gennem borekanalen fra volart til dorsalt, under APL og under FCR. Fikseres herefter til APL, hvor denne hæfter på basis af 1. metakarp.",
+      "Stabiliteten og tensionen vurderes og justeres.",
+      "Senegraften fikseres med {Ticron™|Ethibond™} 4-0.", "Artrotomien lukkes med {Ticron™|Ethibond™} 4-0.",
+      "Thenarmuskulaturen adapteres med Vicryl 4-0.", "Huden lukkes med Ethilon™ 5-0.", "&HAEMO",
+      "Der pålægges Mepilex®, fluff, soft-band, radial gipsskinne og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_G", "&BAD", "&GIPS",
+      "Efter 3 uger fjernelse af gips og suturer i ambulatoriet og instruktion i genoptræning. Skal medgives pjecen \"Genoptræn din tommelfinger\".",
+      "Skal udstyres med aftagelig tommelortose, som anvendes om natten og ved større belastninger i yderligere 3 uger.",
+      "Vurdering af behov for yderligere kontroller eller ergoterapeutisk vejledning.",
+      "Efter 6 uger ubegrænset aktivitet.", "&INFEKTION",
+      "Sygemelding i alt [uger] uger fra d.d.", "Bilkørsel tillades [uger] uger efter operationen."
+    ],
+    medicin: ["&MED_STOR"]
+  },
+
+  scaph_prox: {
+    title: "Scaphoideumfraktur proksimal pol",
+    indikation: ["{@side:Højresidig|Venstresidig} scaphoideumfraktur i proksimale pol."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DS620 Fraktur af os naviculare"],
+    proc: ["KNDJ70 Intern fiksation med skruer alene af fraktur i os scaphoideum", "- YNA01 Kortikospongiøs knogle fra bækken", "- YNA03 Kortikospongiøs knogle, anden"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Kort længdegående incision lige distalt for Listers tuberkel.",
+      "Nervegrene fra n. radialis identificeres og holdes til side.", "Åbner 3. kulisse.", "EPL, ECRB og ECRL holdes til side.",
+      "Ledkapslen åbnes T-formet.", "Der gøres ovenstående fund.",
+      "Under vejledning af gennemlysning isættes K-tråd i scaphoideum dorsalt fra, entry-point lige proksimalt for SL-ligamentet.",
+      "Placeringen kontrolleres i gennemlysning i flere planer.", "Der udmåles til [mm] mm skrue.",
+      "Der opbores til {standard|mini|mikro} Acutrak 2-skrue.", "Skruen isættes, og der kommer god kompression.",
+      "Endelig osteosyntese kontrolleres i gennemlysning.",
+      "Artrotomien lukkes med Ethibond™ 4-0.", "Seneskeden lukkes med Ethibond™ 4-0.", "Huden lukkes med Ethilon 4-0.",
+      "&HAEMO", "Der pålægges Mepilex, fluff, soft-band, dorsoradial gips og crepebind.", "&BLOD"
+    ],
+    implantater: ["Acumed Acutrak 2 Headless Compression Screw: {Standard|Mini|Mikro} [mm] mm."],
+    postop: [
+      "- &SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD", "&GIPS",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, og må maksimalt belaste med 2 kg.",
+      "&SKAF_EFTER",
+      "Efter 12 uger klinisk og radiologisk kontrol (røntgenindikation: heling og stillingskontrol 12 uger efter operation for scaphoideumfraktur).",
+      "Belastning gradvis efter 3 måneder.", "Sygemelding afhængigt af erhverv, op til 6 måneder.",
+      "Bilkørsel tillades [tid=6 uger] efter operationen.", "&INFEKTION"
+    ],
+    medicin: ["&PAMOL", "&IPREN", "Mod stærke smerter medgives Tablet Morfin 10 mg, [stk=6] stk. til brug ved behov."]
+  },
+
+  scaph_pseudo: {
+    title: "Scaphoideumpseudoartrose",
+    indikation: ["{@side:Højresidig|Venstresidig} scaphoideumpseudoartrose."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DM841 Pseudoartrose"],
+    proc: [
+      "KNDJ70 Intern fiksation med skruer alene af fraktur i os scaphoideum",
+      "- KNDT50 Pseudoartroseoperation på håndled eller hånd",
+      "KNDT51 Pseudoartroseoperation med osteosyntese på håndled eller hånd",
+      "KNDN09 Autotransplantation af knogle på håndled eller hånd",
+      "- KNDN19 Allotransplantation af knogle på håndled eller hånd",
+      "--",
+      "( ) KYNA00 Udtagning af spongiøs knogle fra bækken til transplantation",
+      "( ) KYNA01 Udtagning af kortikospongiøs knogle fra bækken til transplantation",
+      "( ) KYNA02 Udtagning af spongiøs knogle fra andet sted til transplantation",
+      "(*) KYNA03 Udtagning af kortikospongiøs knogle fra andet sted til transplantation"
+    ],
+    beskrivelse: [
+      "Der anlægges blodtomhed.",
+      "Vinklet incision af huden volart over FCR, vinklet svt. tuberculum scaphoideum mod 1. metakarp.",
+      "Seneskeden spaltes, og FCR holdes ulnart.", "Ledkapslen åbnes længdegående.", "Der gøres ovenstående fund.",
+      "Pseudoartrosen oprenses.",
+      "(*) Gennem samme incision løsnes distale del af m. pronator quadratus. Med osteotom høstes kortikospongiøs knoglegraft fra radius.",
+      "( ) Der laves dorsal incision lige proksimalt for Listers tuberkel. Med osteotom høstes kortikospongiøs knoglegraft fra radius.",
+      "( ) Incision over crista iliaca på {modsatte|samme} side. Skarpt til knogle. Periost løsnes med rugine. Med {kronebor|osteotom} udtages passende kortikospongiøs knoglegraft. Der ilægges Spongostan™ i knogledefekten. Periost lukkes med Vicryl 3-0. Huden over crista lukkes med Ethilon 3-0. Der infiltreres med Marcain-Adrenalin® 5 mg/ml + 5 µg/ml i alt [ml] ml.",
+      "Scaphoideum reponeres, og graften ilægges. Reponeringen kontrolleres i gennemlysning.",
+      "Der isættes K-tråd i scaphoideums længdeakse. Placeringen kontrolleres i gennemlysning i flere planer.",
+      "Der udmåles til [mm] mm skrue.", "Der opbores til {standard|mini|mikro} Acutrak® 2-skrue.",
+      "Skruen isættes, og der kommer god kompression.", "Endelig osteosyntese kontrolleres i gennemlysning.",
+      "Supplerer med spongiøs knoglegraft.",
+      "Artrotomien lukkes med {Ticron™|Ethibond™} 4-0.", "Seneskeden sutureres med {Ticron™|Ethibond™} 4-0.",
+      "Huden lukkes med Ethilon™ 4-0.", "&HAEMO",
+      "Der pålægges Mepilex®, fluff, soft-band, dorsoradial gips og crepebind.", "&BLOD"
+    ],
+    implantater: ["Acumed Acutrak 2 Headless Compression Screw: {Standard|Mini|Mikro} [mm] mm."],
+    postop: [
+      "&SLYNGE",
+      "Patienten bør følge vejledning i pjecen \"Gode råd – Efter operation i hånden\" og, hvis ikke allerede udleveret, \"Operation for brud i håndleddets bådben\".",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, og må maksimalt belaste med 2 kg.",
+      "&TOER_GIPS", "&BAD", "&GIPS", "&SKAF_EFTER",
+      "Efter 12 uger klinisk og radiologisk kontrol (røntgenindikation: helings- og stillingskontrol 12 uger efter scaphoideumpseudoartroseoperation).",
+      "Belastning gradvis efter 3 måneder.", "Kontaktsport efter 6 måneder.",
+      "Sygemelding afhængigt af erhverv, op til 6 måneder.", "- Sygemelding i alt [uger=3-6] uger fra d.d.",
+      "Bilkørsel tillades [tid=6 uger] efter operationen.", "&INFEKTION"
+    ],
+    medicin: [
+      "Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage.",
+      "Tablet Ipren 400 mg x 3 daglig i max 5 dage.",
+      "(Af hensyn til teoretisk risiko for påvirkning af knogleheling bør længerevarende behandling med NSAID-præparater undgås.)",
+      "Mod stærke smerter medgives Tablet Morfin 10 mg, [stk=10] stk. til brug ved behov."
+    ]
+  },
+
+  volar_fjern: {
+    title: "Fjernelse af volar plade",
+    indikation: ["Gener fra osteosyntesemateriale efter {@side:højresidig|venstresidig} distal radiusfraktur."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DT922A Følgetilstand efter fraktur i håndled"],
+    proc: ["KNDU49 Fjernelse af internt fiksationsudstyr i hånd el. håndled"],
+    patologi: ["Frakturen er ophelet og stabil. Ingen tegn på løsning eller infektion."],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Længdegående incision af huden volart over FCR, svarende til tidligere cikatrice.",
+      "FCR holdes ulnart, og bunden af seneskeden spaltes.", "Skinnen frilægges.", "Skruer og skinne fjernes.",
+      "Skruehuller oprenses med lüer.", "&HAEMO", "Huden lukkes med Ethilon 4-0.",
+      "Der pålægges Mepilex®, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE",
+      "Må bruge hånden til almindelige daglige gøremål, men bør undgå voldsom belastning. Må genoptage genoptræning af håndleddet.",
+      "Instrueres i genoptræning af håndleddet og medgives, hvis ikke allerede udleveret, pjecen \"Brækket håndled – Genoptræn dit håndled når bandagen er fjernet\".",
+      "&TOER", "&BAD", "&PLASTER", "&TRAAD", "&KONTROL", "&INFEKTION",
+      "Sygemelding i alt [uger=2] uger fra d.d.", "Bilkørsel tillades [tid=3 dage] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN"]
+  },
+
+  phalanx_k: {
+    title: "Phalanxfraktur – K-tråde",
+    anaest: ["&ANAEST"],
+    diag: [
+      "( ) DS626D Fraktur af 2. fingers proksimale phalanx", "( ) DS626E Fraktur af 2. fingers midterste phalanx", "( ) DS626F Fraktur af 2. fingers distale phalanx",
+      "( ) DS626G Fraktur af 3. fingers proksimale phalanx", "( ) DS626H Fraktur af 3. fingers midterste phalanx", "( ) DS626I Fraktur af 3. fingers distale phalanx",
+      "( ) DS626J Fraktur af 4. fingers proksimale phalanx", "( ) DS626K Fraktur af 4. fingers midterste phalanx", "( ) DS626L Fraktur af 4. fingers distale phalanx",
+      "( ) DS626M Fraktur af 5. fingers proksimale phalanx", "( ) DS626N Fraktur af 5. fingers midterste phalanx", "( ) DS626O Fraktur af 5. fingers distale phalanx"
+    ],
+    proc: ["KNDJ43 Int. fiks/tråd/stav/cerklage/stift, fraktur i fingerknogle"],
+    beskrivelse: [
+      "Under vejledning af gennemlysning reponeres frakturen lukket.",
+      "Fikseres herefter med 2 krydsede K-tråde isat perkutant distalt fra.",
+      "Osteosyntesen kontrolleres i gennemlysning – tilfredsstillende reponering.",
+      "Osteosyntesen kontrolleres klinisk – ingen rotationsfejlstilling.",
+      "Der anlægges Mepilex®, fluff, soft-band og {ulnar kantgips|dorsal gips}."
+    ],
+    implantater: ["2 K-tråde {1,25|1,0|0,8} mm."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD", "&GIPS", "&INFEKTION",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, og må maksimalt belaste med 3 kg.",
+      "Efter 4 uger fjernelse af gips og K-tråde i sygeplejeambulatoriet.",
+      "Instruktion i genoptræning, skal medgives pjecen \"Genoptræn dine fingre\".",
+      "Hvis alle 4 fingre kan føres til PVA ≤ 1 cm, kan patienten afsluttes. Ellers opfølgende bevægelseskontrol, telefonisk eller ved fremmøde, efter 3-4 uger.",
+      "Sygemelding afhængigt af erhverv, op til 6 uger.", "Bilkørsel tillades [uger] uger efter operationen."
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=7] dage.", "Tablet Ibumetin 200 mg 2 stk. 4 gange dagligt i op til 2-3 dage."]
+  },
+
+  ulna_fx: {
+    title: "Distal ulnafraktur – Acu-Loc plade",
+    indikation: ["{@side:Højresidig|Venstresidig} distal ulnafraktur, disloceret og med inkongruens i DRU-led."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DS528C Fraktur af distale ende af ulna"],
+    proc: ["KNCJ62 Intern fiksation med plade og skruer af fraktur i distal del af ulna"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.",
+      "Længdegående incision af huden ulnart over distale ulna, i alt ca. 8 cm, mellem ECU og FCU.",
+      "Dorsale grene fra n. ulnaris identificeres distalt i incisionen og skånes.", "Stumpt gennem subcutis.",
+      "Pronator quadratus løsnes, og volare flade af distale ulna eksponeres.",
+      "Frakturen reponeres og holdes temporært med K-tråde.",
+      "Skinnen påsættes og fikseres temporært med K-tråde, kontrolleres i gennemlysning og tilpasses indtil tilfredsstillende position.",
+      "Skinnen fikseres med i alt [antal] skruer distalt og [antal] skruer proksimalt.",
+      "Endelig osteosyntese kontrolleres i gennemlysning og findes tilfredsstillende.",
+      "SL-ligament og DRUJ testes i gennemlysning og findes stabile.",
+      "&HAEMO", "Huden lukkes med Ethilon 4-0.", "Der pålægges Mepilex, fluff, soft-band, dorsal gips og crepebind.", "&BLOD"
+    ],
+    implantater: ["Acumed Acu-Loc Wrist Plating System – Ulna Plate."],
+    postop: [
+      "Hånden eleveres i armpose.",
+      "#slynge Skal anvende fikseret mitella (armslynge), indtil armen er helt \"vågen\" efter bedøvelsen.",
+      "Medgives pjecen \"Gode råd – Efter operation af hånden\".",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, og må maksimalt belaste med 2 kg.",
+      "Efter 2 uger fjernelse af gips og suturer i ambulatoriet. Radiologisk kontrol (røntgenindikation: \"Stillingskontrol 2 uger efter osteosyntese af distal ulnafraktur\").",
+      "Anlæggelse af aftagelig håndledsskinne (skinnen må fjernes i forbindelse med bad og øvelser). Instruktion i genoptræning, skal medgives pjecen \"Brækket håndled\".",
+      "Efter 5 uger klinisk og radiologisk kontrol (røntgenindikation: \"Stillings- og helingskontrol 5 uger efter osteosyntese af distal ulnafraktur\"). Vurdering af behov for yderligere kontroller eller ergoterapeutisk vejledning.",
+      "Sygemelding afhængigt af erhverv, op til 12 uger.", "- &INFEKTION"
+    ],
+    medicin: [
+      "Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage.",
+      "Tablet Tradolan 50 mg ved behov, max 6 stk. dagligt i op til 14 dage.",
+      "Tablet Ibumetin 200 mg 2 stk. 4 gange dagligt i op til 5 dage.",
+      "(Af hensyn til teoretisk risiko for påvirkning af knogleheling bør NSAID-præparater undgås.)"
+    ]
+  },
+
+  sl_anafab: {
+    title: "SL-rekonstruktion ANAFAB",
+    indikation: ["{@side:Højresidig|Venstresidig} statisk reponibel SL-ligamentlæsion, DISI-fejlstilling. Ved artroskopi er der ikke påvist sekundær artrose."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["&DIAG_LIG"],
+    proc: ["KNDE42D Åben rekonstruktion af ligament i håndens led uden fremmed materiale"],
+    beskrivelse: [
+      "Starter med diagnostisk håndledsartroskopi.",
+      "Efter anlæggelse af blodtomhed hudincision svt. 3-4-portalen. Skopet indføres.",
+      "Man konstaterer, at det drejer sig om en grad [grad=IV] SL-ligamentskade med refluks.",
+      "- Ledbåndet fremstår med nylig skade, forenelig med en ca. [uger] uger gammel læsion.",
+      "Konverterer herefter til åben kirurgi.",
+      "Længdegående incision dorsalt svt. Listers tuberkel.", "Grene fra n. radialis identificeres og skånes.",
+      "Ekstensorretinaklet åbnes svt. 3. kulisse. Senerne i 3. og 4. kulisse holdes til side.",
+      "Der laves tværgående artrotomi.", "Mellemrummet mellem scaphoideum og lunatum oprenses.",
+      "Læsionen findes umiddelbart reponibel som forventet.",
+      "Volar hockeystavsincision over tuberculum scaphoideum.",
+      "Der ibores K-tråd fra tuberculum scaphoideum til footprintet dorsalt på scaphoideum. Placeringen kontrolleres i gennemlysning. Herefter opbores med 3 mm bor.",
+      "Der bores K-tråd fra dorsalt på lunatum til volart. Placeringen kontrolleres gentagne gange i gennemlysning. Borer herefter med 3 mm bor over K-tråden.",
+      "Slutteligt laves borekanal i processus styloideus radii, ligeledes med K-tråd og herefter 3 mm bor.",
+      "Gennem hjælpeincision på underarmen høstes en 3 mm strimmel af FCR.",
+      "Graften trækkes fra tuberculum scaphoideum til dorsalt på scaphoideum, herefter gennem borekanalen dorsalt i lunatum til volart. Slutteligt trækkes graften gennem borekanalen i radius.",
+      "Graften strammes til. Der sættes 3 mm tenodeseskrue dorsalt i lunatum og i processus styloideus radii dorsalt fra under samtidig stramning af graften.",
+      "Kontrolleres radiologisk: Neutral stilling af lunatum, DISI-fejlstilling delvist ophævet. SL-intervallet helt stabilt og normalt. Der tages dokumentationsrøntgen.",
+      "Artrotomien lukkes med Vicryl 3-0.", "Retinaklet sutureres med Vicryl 3-0.", "Huden volart og dorsalt lukkes med Ethilon 4-0.",
+      "&HAEMO", "Der pålægges Mepilex, fluff, soft-band og dorsal gips.", "- &BLOD"
+    ],
+    implantater: ["Arthrex tenodeseskrue 3 x 8 mm, [antal=2] stk."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_G", "&BAD", "&GIPS",
+      "Trådfjernelse efter 12-14 dage i Ortopædkirurgisk Ambulatorium (evt. sygeplejeambulatoriet), genanlæggelse af gips.",
+      "Efter 6 uger kontrol ved operatør, instruktion i genoptræning af håndled og henvisning til ergoterapi. Skal udstyres med aftagelig håndledsskinne, som efter gipsfjernelse anvendes i yderligere 6 uger.",
+      "Kopi af notat som henvisning til specialiseret ergoterapi i {Vejle|Kolding}.",
+      "Kontaktsport efter 6 måneder.", "Sygemelding afhængigt af erhverv, op til 6 måneder.", "&INFEKTION",
+      "Bilkørsel tillades [tid=6 uger] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN", "Mod stærke smerter medgives Tablet Morfin 10 mg, [stk=6] stk. til brug ved behov."]
+  },
+
+  bryan_adams: {
+    title: "Bryan Adams procedure",
+    indikation: ["Symptomgivende kronisk instabilitet i DRU-led på {@side:højre|venstre} side. Leddet vurderet artroskopisk. Ikke muligt at foretage stabilisering ved suturering af TFCC. Ikke fundet betydende artrose."],
+    anaest: ["&ANAEST_GEN", "( ) IV-regional anæstesi."],
+    diag: ["&DIAG_LIG"],
+    proc: ["KNDE42D Åben rekonstruktion af ligament i håndens led uden fremmed materiale"],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed laves vinklet incision af huden dorsalt over 5. kulisse.", "EDQ holdes til side.",
+      "Åbner længdegående ind til DRU-leddet og herefter tværgående proksimalt for TFCC, 6. kulisse lades urørt.",
+      "Der gøres ovenstående fund.",
+      "Løsner periost på distale ulnare hjørne af radius. Med 3,2 mm kanyleret bor laves borehul parallelt med incisura ulnaris.",
+      "Fortsætter volart. Længdegående incision på ca. 2 cm over palmaris longus. PL høstes gennem hjælpeincision proksimalt på underarmen.",
+      "Herefter laves længdegående incision ulnart ca. 2 cm. Dissekerer til knogle. Med 4,5 mm kanyleret bor laves borehul fra ulnare kant til fovea.",
+      "Senegraften trækkes gennem radius og begge ender gennem ulna. Fikseres til ulna efter passende tensionering.",
+      "Artrotomien lukkes med Ticron 4-0.", "Retinaklet sutureres med Ticron 4-0.", "Huden volart og dorsalt lukkes med Ethilon 4-0.",
+      "&HAEMO", "Der pålægges Mepilex®, fluff, soft-band og dorsal gips.", "- &BLOD"
+    ],
+    postop: ["- &SLYNGE", "- &PJECE", "- &TOER_G", "- &BAD", "- &GIPS", "- &INFEKTION", "&ENGLEHUD"],
+    medicin: ["- &PAMOL", "- &IPREN", "&MORFIN"]
+  },
+
+  opponens: {
+    title: "Opponensplastik",
+    anaest: ["( ) Generel anæstesi.", "( ) IC-blok (infraklavikulært-blok).", "(*) Generel anæstesi og IC-blok (infraklavikulært-blok)."],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision volart på underarmen fra os pisiforme og ca. 10 cm proksimalt.",
+      "Palmar gren af n. medianus identificeres og skånes.", "FCU og FDS 4 frilægges.",
+      "Incision over A1-pulley 4. finger. FDS 4 trækkes frem og overskæres, senen trækkes tilbage til åbningen på underarmen.",
+      "Senestrimmel fra FCU løsnes, og der tildannes en løkke, som fikseres med MaxBraid 3-0.",
+      "Incision radialt på 1. finger, distale del af 1. metakarp.",
+      "Der tildannes en subkutan tunnel, og FDS 4-senen trækkes fra åbningen på underarmen via FCU-løkken til 1. finger.",
+      "(*) Der laves borekanal med 2,0 mm bor gennem caput 1. metakarp. Fikseres radialt med MaxBraid 3-0, ulnart rekonstrueres UCL, og senen fikseres til basis af proksimale phalanx med MaxBraid 3-0.",
+      "( ) Væves i APB-fascien og fikseres med MaxBraid 3-0.",
+      "MCP-leddet transfikseres med K-tråd.",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen.",
+      "- &BLOD"
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD", "&GIPS",
+      "Efter 3 uger fjernelse af gips og K-tråd i Ortopædkirurgisk Ambulatorium.",
+      "Herefter henvisning til specialiseret ergoterapi.", "Kontrol ved operatør efter [uger=12] uger.", "&INFEKTION",
+      "Sygemelding i alt [uger] uger fra d.d.", "Bilkørsel tillades [uger] uger efter operationen.", "&ENGLEHUD"
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON"]
+  },
+
+  polydaktyli: {
+    title: "Radial polydaktyli",
+    anaest: ["Generel anæstesi."],
+    diag: ["DQ691 Overtallig tommelfinger"],
+    proc: ["KNDT49 Korrektion af deformitet af håndled eller hånd med ekstern eller intern fiksation"],
+    patologi: ["Radial polydaktyli, Wassel type {I|*II|III|IV|V|VI|VII}."],
+    beskrivelse: [
+      "(*) «Type 2» Der anlægges blodtomhed. Ketcherincision over det radiale anlæg. Fridissekerer dorsalt og identificerer delt ekstensorsene. Løsner ekstensorsenen distalt. Dissekerer videre proksimalt under ekstensorsenen. Identificerer volar nerve og kar, som deles. Fleksorsenen løsnes fra ulnare finger. RCL + periost fjernes fra ulnare finger. Den radiale finger fjernes helt. Caput på phalanx proximalis trimmes med kniv. Radiale del af ekstensorsenen trækkes ulnart – centraliseres og fikseres med Ethibond 4-0. Den løsnede del af fleksorsenen fikseres med Ethibond 4-0. UCL reinsereres med Ethibond 4-0. Yderleddet transfikseres med 0,8 mm K-tråd. Huden tilpasses og lukkes med Vicryl Rapid 5-0. Der pålægges forbinding med Mepilex Transfer, gaze, Softband og Tensoplast (katteforbinding). Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 2,5 mg/ml + 5 µg/ml i alt 3 ml som fingerblok. Blodtomheden løsnet.",
+      "( ) «Type 3» Der anlægges blodtomhed. Ketcherincision over det radiale anlæg. Fridissekerer dorsalt og identificerer delt ekstensorsene. Løsner ekstensorsenen distalt. Dissekerer videre proksimalt under ekstensorsenen. Niveau for osteotomi fastlægges i gennemlysning. Herefter osteotomi af ekstra anlæg. Fridissekerer herefter til knoglen. Der findes en fælles fleksorsene. Distale phalanx og dele af proksimale phalanx fjernes. Strimlen af ekstensorsenen bruges til stabilisering af yderleddet, fikseres med Ti-Cron 4-0. Fleksorsenen centraliseres over den blivende distale phalanx med Ti-Cron 4-0. Yderleddet transfikseres med 0,8 mm K-tråd. Huden tilpasses og lukkes med Vicryl Rapid 5-0. Der pålægges forbinding med Mepilex Transfer, gaze, Softband og Tensoplast (katteforbinding). Blodtomheden løsnet. Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 2,5 mg/ml + 5 µg/ml i alt 3 ml som fingerblok.",
+      "( ) «Type 4» Der anlægges blodtomhed. Ketcherincision over det radiale anlæg. Fridissekerer dorsalt og identificerer delt ekstensorsene. Løsner ekstensorsenen distalt. Dissekerer videre proksimalt under ekstensorsenen. Løsner periost radialt. Der findes en fælles fleksorsene, som løsnes distalt. Distale phalanx og proksimale phalanx fjernes. Perioststrimmel bruges til rekonstruktion af RCL, fikseres med Ti-Cron 4-0. MCP-leddet transfikseres med K-tråd 0,8 mm. Ekstensorsenen centraliseres over den blivende distale phalanx med Ti-Cron 4-0. Fleksorsenen centraliseres over den blivende distale phalanx med Ti-Cron 4-0. Huden tilpasses og lukkes med Vicryl Rapid 5-0. Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 2,5 mg/ml + 5 µg/ml i alt 3 ml som fingerblok. Der pålægges forbinding med Mepilex Transfer, gaze, Softband og Tensoplast (katteforbinding). Blodtomheden løsnet.",
+      "( ) «Type 5» Der anlægges blodtomhed. Ketcherincision over det radiale anlæg. Fridissekerer dorsalt og identificerer delt ekstensorsene. Løsner ekstensorsenen distalt. Dissekerer videre proksimalt under ekstensorsenen. Løsner periost radialt. Niveau for osteotomi fastlægges i gennemlysning. Herefter osteotomi af ekstra anlæg. Der findes en fælles fleksorsene, som løsnes distalt. Distale phalanx og proksimale phalanx fjernes. Perioststrimmel bruges til rekonstruktion af RCL, fikseres med Ti-Cron 4-0. MCP-leddet transfikseres med K-tråd 0,8 mm. Ekstensorsenen centraliseres over den blivende distale phalanx med Ti-Cron 4-0. Fleksorsenen centraliseres over den blivende distale phalanx med Ti-Cron 4-0. Huden tilpasses og lukkes med Vicryl Rapid 5-0. Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 2,5 mg/ml + 5 µg/ml i alt 3 ml som fingerblok. Der pålægges forbinding med Mepilex Transfer, gaze, Softband og Tensoplast (katteforbinding). Blodtomheden løsnet."
+    ],
+    postop: [
+      "&BARN_ROLIG", "&TOER", "&BAD",
+      "Forbindingen fjernes i Ortopædkirurgisk Ambulatorium efter [uger] uger i forbindelse med kontrol i ambulatoriet.",
+      "&BARN_HJEM"
+    ],
+    medicin: ["&BARN_MED"]
+  },
+
+  springfinger_kong: {
+    title: "Kongenit springfinger",
+    indikation: ["Springfinger på {@side:højre|venstre} 1. finger. Forsøgt konservativt behandlet med skinne og udstrækning."],
+    anaest: ["Generel anæstesi."],
+    diag: ["DM653 Digitus saltans"],
+    proc: ["KNDM49 Spaltning af seneskede i håndled"],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed laves kort Brunner-incision over A1-pulley {@side:højre|venstre} 1. finger.",
+      "Stumpt til fleksorseneskeden.", "Digitalnerver identificeres og skånes.", "A1-pulleyen spaltes med kniv.",
+      "Spalter yderligere proksimalt og distalt med saks.", "Senen lukseres frem og bevæges frit.",
+      "&HAEMO", "Huden lukkes med Vicryl Rapid 5-0.", "Der pålægges Mepilex transfer, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: ["&BARN_ROLIG", "&TOER", "&BAD", "&PLASTER", "&BARN_HJEM"],
+    medicin: ["&BARN_MED"]
+  },
+
+  syndaktyli: {
+    title: "Syndaktyli",
+    indikation: ["{Simpel|Kompleks} {total|partiel} syndaktyli mellem {2. og 3.|3. og 4.|4. og 5.} finger."],
+    anaest: ["(*) Generel anæstesi.", "( ) Generel anæstesi og IC-blok (infraklavikulært-blok).", "( ) IV-regional anæstesi."],
+    diag: ["( ) DQ700 Komplet syndaktyli i hånd med synostose", "(*) DQ701 Simpel syndaktyli i hånd uden synostose"],
+    proc: ["KNDT39 Korrektion af deformitet af håndled eller hånd med bløddele"],
+    beskrivelse: [
+      "Optegner dorsal lap og incisioner.", "Der anlægges blodtomhed.", "Løfter dorsale lap.", "Deler huden dorsalt.",
+      "Fridissekerer subkutant fedt fra peritendiet ind mod midtlinjen.", "Fortsætter volart. Huden deles.",
+      "Fridissekerer subkutant fedt fra kar-/nervebundt og seneskede.", "Lukker først lappen med Vicryl Rapid 5-0.",
+      "Herefter øvrige incisioner.", "Resterende defekter dækkes med hud, som høstes fra håndleddets bøjefure.",
+      "Der pålægges forbinding med Mepilex Transfer, gaze, Softband og Tensoplast (katteforbinding).",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin {2,5|5} mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen.",
+      "- &BLOD"
+    ],
+    postop: [
+      "&BARN_ROLIG", "&TOER", "&BAD",
+      "Forbindingen fjernes i Ortopædkirurgisk Ambulatorium efter [uger=4-5] uger i forbindelse med kontrol i ambulatoriet.",
+      "&BARN_HJEM", "&ENGLEHUD"
+    ],
+    medicin: ["&BARN_MED"]
+  },
+
+  klinodaktyli: {
+    title: "Klinodaktyli",
+    anaest: ["Generel anæstesi."],
+    beskrivelse: [
+      "Der anlægges blodtomhed.",
+      "{@side:Højre|Venstre} {@finger} finger: Midtlateral incision radialt over mellemphalanx.",
+      "Dissekerer til knogle.", "Distale og proksimale epifyse identificeres i gennemlysning.",
+      "Herefter resektion af patologisk epifyse.", "Huden lukkes med Vicryl Rapid 5-0.",
+      "Der pålægges forbinding med Mepitel Transfer, gaze og Peha-haft.", "Blodtomheden løsnes.",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=4] ml som fingerblok."
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER", "&BAD", "&PLASTER", "Syet med selvopløselig tråd.",
+      "Kontrol ved {operatør|sygeplejerske} efter [dage] dage.", "&INFEKTION",
+      "Sygemelding i alt [uger=2] uger fra d.d.", "&ENGLEHUD"
+    ],
+    medicin: ["&BARN_MED"]
+  },
+
+  ganglion_finger: {
+    title: "Ganglion – finger",
+    indikation: ["{@side:Højresidigt|Venstresidigt} volart {radialt|ulnart} ganglion."],
+    anaest: ["&ANAEST"],
+    diag: ["DM674 Ganglion"],
+    proc: ["KNDM39 Excision af synovialganglie i hånd"],
+    patologi: ["Klassisk fingerganglion udgående fra fleksorseneskeden."],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed vinklet incision volart over gangliet.",
+      "Digitalnerverne og -arterierne identificeres og skånes.",
+      "Gangliet og et tilhørende stykke af seneskeden excideres.",
+      "&HAEMO", "Huden lukkes med Ethilon 5-0.", "Der pålægges Mepilex transfer, fluff og soft-band.", "&BLOD"
+    ],
+    postop: [
+      "- &SLYNGE", "&PJECE", "&TOER", "&BAD", "Forbindingen lades urørt til trådfjernelse.", "&TRAAD", "&INFEKTION",
+      "Sygemelding i op til [uger=2] uger fra d.d.", "Bilkørsel tillades [tid=3 dage] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN"]
+  },
+
+  ganglion_volar: {
+    title: "Ganglion – håndled, volart",
+    indikation: ["{@side:Højresidigt|Venstresidigt} volart {radialt|ulnart} ganglion."],
+    anaest: ["&ANAEST"],
+    diag: ["DM674 Ganglion"],
+    proc: ["KNDM39 Excision af synovialganglie i hånd"],
+    patologi: ["Volart håndledsganglion udgående fra {1. CMC-leddet|STT-leddet|radiokarpalleddet}."],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed vinklet incision volart over gangliet.", "Subkutane nerver skånes.",
+      "Arteria radialis opsøges proksimalt og frilægges fra gangliet.",
+      "Herefter frilægges gangliet, og stilken følges til kapslen.",
+      "Gangliet og dets stilk fjernes ned til håndledskapslen og excideres.", "Et mindre hul i kapslen lades åbent.",
+      "&HAEMO", "Huden lukkes med Dafilon 4-0.",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml] ml omkring cikatricen.",
+      "Der pålægges Mepilex transfer, fluff og soft-band.", "&BLOD"
+    ],
+    postop: [
+      "&SLYNGE",
+      "Patienten bør følge vejledning i pjecen \"Gode råd – Efter operation i hånden\" og, hvis ikke allerede udleveret, \"Seneknude på hånden – Ganglion\".",
+      "&TOER", "&BAD", "&PLASTER", "&TRAAD", "&INFEKTION",
+      "Sygemelding i alt [uger=2] uger fra d.d.", "Bilkørsel tillades [tid=3 dage] efter operationen.", "&ENGLEHUD"
+    ],
+    medicin: ["&PAMOL", "&IPREN"]
+  },
+
+  enkondrom: {
+    title: "Enkondrom phalanx",
+    indikation: ["Symptomgivende enkondrom i {@side:højre|venstre} proksimale phalanx, {@finger} finger."],
+    anaest: ["&ANAEST"],
+    diag: ["DD161 Godartet tumor i knogle eller ledbrusk i kort knogle i overekstremitet"],
+    proc: ["KNDR19 Komplet excision af bløddelstumor i håndled eller hånd", "KNDN19 Allotransplantation af knogle på håndled eller hånd", "- YNA03 Kortikospongiøs knogle, anden"],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed laves dorsolateral incision.", "Skarpt gennem huden under hensyn til kutane nerver.",
+      "Ekstensorsenen holdes til side.", "Cortex åbnes med osteotom.", "Enkondromet udrømmes med skarpske.",
+      "Herefter ilægges knoglegraft.", "&HAEMO", "Huden lukkes med Ethilon 4-0.",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen.",
+      "Der pålægges Mepilex, gaze, soft-band og dorsal gips til DIP i bandageringsstilling, som fikseres med crepebind.", "&BLOD"
+    ],
+    postop: [
+      "- &SLYNGE", "Hånden eleveres i armpose.", "Medgives pjecen \"Gode råd – Efter operation af hånden\".",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, og må maksimalt belaste med 3 kg.",
+      "Efter 3 uger fjernelse af gips og suturer i ambulatoriet.",
+      "Instruktion i genoptræning, skal medgives pjecen \"Genoptræn dine fingre\".",
+      "Vurdering af behov for yderligere kontroller eller ergoterapeutisk vejledning.",
+      "Sygemelding afhængigt af erhverv, op til 6 uger.", "&ENGLEHUD"
+    ],
+    medicin: [
+      "Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage.",
+      "(Af hensyn til teoretisk risiko for påvirkning af knogleheling bør NSAID-præparater undgås.)"
+    ]
+  },
+
+  transmetakarpal: {
+    title: "Transmetakarpal amputation",
+    anaest: ["&ANAEST_GEN"],
+    proc: ["KNDQ17 Transmetakarpal amputation"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Ketcherformet incision omkring basis af {@finger} finger.",
+      "Ekstensorsenen overskæres proksimalt.", "Metakarpen frilægges subperiostalt og oversaves proksimalt.",
+      "Herefter kan volare strukturer tilgås.", "Kuperer fleksorsener højt.",
+      "Herefter forsørges kar-/nervebundt. Nerver forsænkes proksimalt.",
+      "Hæmostasen sikres med diatermi.", "Huden lukkes med Vicryl Rapid 4-0.",
+      "Der pålægges blød forbinding med Mepitel transfer, gaze, softband og crepebind.", "Blodtomheden løsnes.",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen."
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER", "&BAD", "&PLASTER", "Syet med selvopløselig tråd.",
+      "Kontrol ved {operatør|sygeplejerske} efter [antal] {dage|uger}.", "&INFEKTION",
+      "Sygemelding i alt [uger] uger fra d.d.", "Bilkørsel tillades [uger] uger efter operationen.", "&ENGLEHUD"
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON"]
+  },
+
+  femur_amp: {
+    title: "Femuramputation",
+    anaest: ["(*) Generel anæstesi.", "( ) Generel anæstesi og n. ischiadicus-blok."],
+    diag: ["- DI743B Trombose i arterie i underekstremitet", "- DI702A Aterosklerotisk gangræn"],
+    proc: ["KNFQ19 Amputation på lårben"],
+    beskrivelse: [
+      "Markerer niveau for knogleamputation.", "Optegner til forreste og bagerste lap.", "Skarpt gennem huden.",
+      "Deler sener og muskler i niveau med hudincisionen.", "Hæmostase sikres med diatermi, større kar underbindes.",
+      "Medialt lokaliseres arteria og vena femoralis. Deles over pean, gennemstikkes med Vicryl® 0 og underbindes.",
+      "N. femoralis frilægges og deles over pean.",
+      "Femur frirugineres til amputationsniveau og oversaves.",
+      "Knoglestumpen afrettes og afrundes med sav og fil. Der laves borehuller.", "Stumpen eleveres på pude.",
+      "{*Nervus femoralis|Nervus ischiadicus} frilægges, gennemstikkes, underbindes og kuperes højt.",
+      "Forreste og bagerste muskelloge trækkes ind over femurstumpen vha. borehullerne og sutureres med Vicryl® 0.",
+      "Fascien lukkes med Vicryl® 0.", "Subcutis adapteres løst med Vicryl® 0.", "Agraffer i huden.",
+      "- Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen."
+    ],
+    postop: ["Ingen proteseforsyning.", "Stumptilsyn 3.-5. dag.", "Fjernelse af agraffer efter 2-3 uger."]
+  },
+
+  zplastik: {
+    title: "Z-plastik 1. interstitium",
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DT876B Kontraktur efter amputation"],
+    proc: ["KQCE20 Excision og korrektion af ar på overekstremitet", "KZWA3 Z-plastik"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Optegner til dobbelt Z-plastik.", "Huden incideres, og hudlapper løftes.",
+      "Interstitiet uddybes ved delvis deling af m. adductor pollicis og FDI.", "Huden lukkes med Vicryl Rapid™ 4-0.",
+      "&HAEMO", "Der pålægges Mepilex®, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER", "&BAD", "Forbindingen lades urørt til trådfjernelse.",
+      "Trådfjernelse efter 12-14 dage i Ortopædkirurgisk Ambulatorium.", "&INFEKTION",
+      "Sygemelding i alt [uger=2] uger fra d.d.", "Bilkørsel tillades [tid=2 uger] efter operationen."
+    ],
+    medicin: ["- &PAMOL", "- &IPREN"]
+  },
+
+  delhud: {
+    title: "Delhudstransplantat",
+    indikation: ["Større huddefekt på [lokalisation], som kun langsomt kan hele ved konservativ behandling."],
+    anaest: ["&ANAEST"],
+    proc: [
+      "(*) KQCE35 Dækning af huddefekt efter operation eller skade på overekstremitet",
+      "( ) KQDE35 Dækning af huddefekt efter operation eller skade på underekstremitet",
+      "--",
+      "( ) KZZA00 Delhudstransplantat",
+      "(*) KZZA00A Delhudstransplantat, < ½% af legemsoverflade",
+      "( ) KZZA00B Delhudstransplantat, ½-5% af legemsoverflade",
+      "( ) KZZA00C Delhudstransplantat, 6-15% af legemsoverflade",
+      "( ) KZZA00D Delhudstransplantat, > 15% af legemsoverflade",
+      "( ) KZZA10 Delhudstransplantat, allograft"
+    ],
+    beskrivelse: ["- Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen."],
+    postop: ["- &SLYNGE", "- &PJECE", "- &INFEKTION"],
+    medicin: ["- &PAMOL", "- &IPREN", "&MORFIN"]
+  },
+
+  pronator_teres: {
+    title: "Pronator teres syndrom",
+    indikation: [
+      "Paræstesier ved pronation af underarmen mod modstand med samtidig flekteret albue og ømhed ved direkte palpation af m. pronator teres.",
+      "Indikation for dekompression af n. medianus i området og forlængelse af distale hæfte af m. pronator teres."
+    ],
+    anaest: ["&ANAEST_GEN", "( ) IV-regional anæstesi."],
+    diag: ["DG561 Anden neuropati i nervus medianus"],
+    proc: ["KACC51 Dekompression og løsning af nervus medianus"],
+    beskrivelse: [
+      "S-formet længdegående incision af huden mellem m. brachioradialis og m. pronator teres over proksimale underarm, som slutter umiddelbart distalt for bøjefuren i fossa cubiti.",
+      "Stumpt gennem subcutis under hensyn til kutane nerver.",
+      "Arteria radialis identificeres distalt, radialt herfor opsøges m. pronator teres, som forlænges Z-formet.",
+      "Arteria radialis identificeres proksimalt, og n. medianus opsøges ulnart herfor.",
+      "Løsner dybe hoved af m. pronator teres og følger n. medianus distalt samt de fibrøse strøg mellem de to superficielle hoveder.",
+      "Herefter er der frie forhold omkring n. medianus.", "&HAEMO",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml] ml omkring cikatricen.",
+      "Huden lukkes med Monocryl 4-0.", "Der påsættes steristrips, fluff, soft-band og crepebind."
+    ],
+    postop: [
+      "- &SLYNGE", "Hånden lejres strakt på pude.", "Medgives pjecen \"Gode råd – Efter operation af hånden\".",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, skrivning og lignende. Må maksimalt belaste med 5 kg.",
+      "Forbindingen må reduceres til plaster efter 2 døgn.", "Steristrips lades urørt i mindst 7 døgn.", "&ENGLEHUD",
+      "Efter 2 uger må armen bruges uden restriktioner.", "Forventet sygemelding ca. [uger=4-6] uger.",
+      "Ambulant kontrol ved operatør om [uger=6-8] uger."
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=7] dage.", "Tablet Ibumetin 200 mg 2 stk. 3 gange dagligt i 2-3 dage."]
+  },
+
+  neurom: {
+    title: "Neurom resektion",
+    indikation: ["Gener fra neurom på {@side:højre|venstre} side, [lokalisation], svt. {volare digitale grene|dorsale digitale grene|grene fra n. radialis|grene fra n. ulnaris}."],
+    anaest: ["&ANAEST"],
+    diag: ["(*) DT924 Neuroma (Laesio traum. nervi seq.)", "( ) DT873 Neuroma post amputationem"],
+    proc: [
+      "( ) KACB11 Excision af patologisk væv på nervus medianus", "( ) KACB12 Excision af patologisk væv på nervus radialis",
+      "( ) KACB13 Excision af patologisk væv på nervus ulnaris", "( ) KACB19 Excision af patologisk væv på anden perifer nerve"
+    ],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision af huden over [sted=neuromet].", "Der gøres ovenstående fund.",
+      "&HAEMO", "Huden lukkes med Ethilon™ 5-0.",
+      "Der lægges lokal anæstesi omkring cikatricen, Marcain m. adrenalin i alt [ml] ml.",
+      "Der pålægges Mepilex, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: ["- &SLYNGE", "&ELEV_POST", "Opfølgende kontrol om [uger=6-8] uger.", "Forventet sygemelding ca. [uger=2] uger."],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=7] dage.", "Tablet Ibumetin 200 mg 2 stk. 4 gange dagligt i 2-3 dage."]
+  },
+
+  neurektomi: {
+    title: "Neurektomi håndled (PIN/AIN)",
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DM796 Ekstremitetssmerter"],
+    proc: ["KACC19 Overskæring af anden perifer nerve"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.",
+      "Incision af huden dorsalt mellem ulna og radius, begyndende ca. 2 cm fra caput ulnae og strækkende sig ca. 4 cm.",
+      "4. kulisse åbnes. I bunden opsøges n. interosseus posterior, som overskæres.",
+      "Går herefter gennem membrana interossea og opsøger n. interosseus anterior, som ligeledes overskæres.",
+      "&HAEMO", "Huden lukkes med Ethilon™ 5-0.", "Der pålægges Mepilex®, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: ["- &SLYNGE", "&ELEV_POST"],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage."]
+  },
+
+  boyes: {
+    title: "Radialisparese – Boyes seneflytning",
+    anaest: ["( ) Generel anæstesi.", "( ) IC-blok (infraklavikulært-blok).", "(*) Generel anæstesi og IC-blok (infraklavikulært-blok)."],
+    diag: ["DS442 Læsion af nervus radialis"],
+    proc: ["KNCL89 Transposition af sene i underarm", "KNDL81 Transposition af ekstensorsene i hånd/håndled", "KNDL80 Transposition af fleksorsene i hånd/håndled"],
+    postop: ["&SLYNGE", "- &PJECE", "- &TOER_G", "- &BAD", "- &GIPS", "- &INFEKTION"],
+    medicin: ["- &PAMOL", "- &IPREN", "&MORFIN"]
+  },
+
+  plexus_expl: {
+    title: "Plexus – eksploration og nerveflytning",
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DS143 Læsion af plexus brachialis"],
+    proc: ["KACA18 Eksploration af plexus brachialis", "KACC28 Rekonstruktion af plexus brachialis"],
+    patologi: [
+      "Ikke fundet tegn på perifer plexusskade.",
+      "På baggrund af MR og EMG samt intraoperativ nervestimulering vurderes det, at det drejer sig om rodavulsion af [rødder=mindst C5 og C6, mulig C7]."
+    ],
+    beskrivelse: [
+      "«Supraklavikulær» Supraklavikulær adgang. Tværgående incision 1½ cm kranielt for clavicula, strækkende sig fra bagkant af m. sternocleidomastoideus til forkant af m. trapezius.",
+      "Platysma deles med diatermi.", "V. jugularis externa identificeres og ligeres.",
+      "M. omohyoideus frilægges og holdes til side.", "Fedtpuden løftes og holdes lateralt.",
+      "N. phrenicus identificeres og følges til truncus superior.",
+      "Truncus følges proksimalt, og C5 og C6 identificeres og frilægges.", "Truncus følges distalt til trifurkaturen.",
+      "Truncus medius opsøges, og C7 følges proksimalt.", "Der gøres ovenstående fund.",
+      "Klinisk ikke mistanke om påvirkning af C8 og T1, derfor ikke eksploreret.",
+      "«Infraklavikulær» Infraklavikulær adgang. Længdegående incision fra clavicula og ca. 15 cm distalt, ca. 1 cm medialt for processus coracoideus (deltopektoral adgang).",
+      "Skarpt gennem huden. Subcutis deles med diatermi.", "V. cephalica identificeres, skånes og holdes medialt.",
+      "M. pectoralis minor frilægges og løsnes fra processus coracoideus.", "Inferiore plexus opsøges.", "Der gøres ovenstående fund.",
+      "«Nerveflytning» Fortsætter med nerveflytning: nedre del af n. accessorius {@side:dxt.|sin.} til n. suprascapularis {@side:dxt.|sin.}.",
+      "Gren fra n. accessorius identificeres på undersiden af m. trapezius. Stimuleres med god kontraktion.",
+      "Grenen frilægges og kuperes perifert.", "N. suprascapularis kuperes svt. afgang fra truncus superior.",
+      "Under mikroskop gøres sutur af nerven med Ethilon 9-0.",
+      "Suturen forstærkes med fibrinklæber. Nervesuturen dækkes med fedtpude.",
+      "«Lukning» Der lægges smertekateter omkring plexus.", "Muskelfascien og subcutis lukkes med Vicryl 2-0.",
+      "Huden lukkes med Monocryl 4-0.", "I smertekateteret gives [dosis].", "Der påsættes steristrips og plaster.",
+      "Armen i fikseret mitella.",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen."
+    ],
+    postop: ["- &PLEXUS_POST"],
+    medicin: ["- &PAMOL", "- &IPREN", "&MORFIN"]
+  },
+
+  acc_supra: {
+    title: "Plexus – accessorius til suprascapularis",
+    anaest: ["Generel anæstesi."],
+    diag: ["DS143 Læsion af plexus brachialis"],
+    proc: ["KACC28 Rekonstruktion af plexus brachialis"],
+    beskrivelse: [
+      "Patienten i bugleje.", "Optegner incision og infiltrerer med adrenalin 10 µg/ml i alt [ml=20] ml.",
+      "Tværgående incision 4 cm kranielt for spina scapulae, parallelt med spina, ca. 12 cm.",
+      "Skarpt gennem huden. Med monopolær diatermi gennem subcutis. Fascien deles med saks.",
+      "Stumpt gennem m. trapezius lateralt i incisionen.",
+      "Dissekerer kranielt omkring m. supraspinatus. Incisuren identificeres.",
+      "Ligamentet {er ossificeret og deles med stansetang|deles}.",
+      "Nerven trækkes frem og deles centralt.",
+      "Mere medialt identificeres n. accessorius under m. trapezius. Aktiveres ved stimulation.",
+      "Der udvælges en gren, som går distalt; den følges distalt og deles.",
+      "Herefter gøres sutur af n. accessorius (distale del) til n. suprascapularis med Ethilon 9-0 under mikroskop. Forstærkes med vævsklæber.",
+      "Fascien lukkes med Vicryl 3-0.", "Huden lukkes med Stratafix 4-0 og steristrips.",
+      "Plaster. Armen i fikseret mitella.",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen."
+    ],
+    postop: ["&PLEXUS_POST"],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON"]
+  },
+
+  plexus_triceps_axillaris: {
+    title: "Plexus – triceps til n. axillaris",
+    indikation: ["Øvre plexuslæsion med manglende funktion af m. deltoideus. Bevaret radialisfunktion."],
+    anaest: ["&ANAEST_GEN", "( ) IV-regional anæstesi."],
+    diag: ["DS143 Læsion af plexus brachialis"],
+    proc: ["KACC28 Rekonstruktion af plexus brachialis"],
+    beskrivelse: [
+      "Patienten i sideleje.", "Optegner incision og infiltrerer med adrenalin 10 µg/ml i alt [ml=10] ml.",
+      "Dorsal incision proksimalt på humerus, som vinkler medialt svt. underkanten af m. deltoideus.", "Skarpt gennem huden.",
+      "Stump dissektion langs underkanten af m. deltoideus, hvor den sensoriske gren identificeres og følges proksimalt.",
+      "N. axillaris frilægges og stimuleres – intet respons.",
+      "Dissekerer herefter i dybden og opsøger n. radialis, hvor denne kommer frem under m. teres major, og identificerer den centrale gren til det mediale tricepshoved. Stimulerer – tilfredsstillende respons.",
+      "Nerven frilægges yderligere til acceptabel længde.",
+      "N. axillaris deles centralt, den sensoriske fascikel fridissekeres.", "Den mediale tricepsgren deles distalt.",
+      "Herefter gøres under mikroskop tensionsfri end-to-end-anastomose med Ethilon 9-0. Forstærkes med fibrinklæber.",
+      "Muskelfascien og subcutis lukkes med Vicryl 3-0.", "Huden lukkes med Monocryl 4-0.",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen.",
+      "Der påsættes steristrips og plaster.", "Armen i fikseret mitella."
+    ],
+    postop: ["&PLEXUS_POST"],
+    medicin: ["- &PAMOL", "- &IPREN", "&MORFIN"]
+  },
+
+  plexus_dobbelt_fascikel: {
+    title: "Plexus – dobbelt fascikelflytning",
+    indikation: ["Øvre plexuslæsion med manglende funktion af m. brachialis og m. biceps."],
+    anaest: ["&ANAEST_GEN", "( ) IV-regional anæstesi."],
+    diag: ["DS143 Læsion af plexus brachialis"],
+    proc: ["KACC28 Rekonstruktion af plexus brachialis"],
+    beskrivelse: [
+      "Patienten i rygleje.", "Optegner incision og infiltrerer med adrenalin 10 µg/ml i alt [ml=10] ml.",
+      "Længdegående medial incision proksimalt på humerus mellem m. biceps og m. brachialis.",
+      "LABC og resten af n. musculocutaneus identificeres under m. biceps og følges proksimalt. Stimuleres – intet respons.",
+      "Herefter opsøges n. medianus og n. ulnaris.",
+      "N. musculocutaneus kuperes højt, og fasciklerne til m. brachialis, m. biceps og den sensoriske gren frilægges.",
+      "Fasciklen til FCR identificeres medialt superiort i n. medianus. Stimuleres – acceptabelt respons. Ingen pronation eller AIN. Fridissekeres fra nerven og deles.",
+      "Fasciklen til FCU identificeres medialt superiort i n. ulnaris. Stimuleres – acceptabelt respons. Fridissekeres fra nerven og deles.",
+      "Herefter gøres under mikroskop tensionsfri end-to-end-anastomose med Ethilon 9-0: {FCR|FDS}-fascikel til biceps og FCU-fascikel til brachialis. Forstærkes med fibrinklæber.",
+      "Muskelfascien og subcutis lukkes med Vicryl 3-0.", "Huden lukkes med Monocryl 4-0.",
+      "Der påsættes steristrips og plaster.", "Armen i fikseret mitella."
+    ],
+    postop: ["&PLEXUS_POST"],
+    medicin: ["- &PAMOL", "- &IPREN", "&MORFIN"]
+  },
+
+  plexus_brachialis_ain: {
+    title: "Plexus – brachialis til AIN",
+    indikation: ["Nedre plexuslæsion med manglende funktion af AIN. Bevaret funktion af n. musculocutaneus."],
+    anaest: ["Generel anæstesi."],
+    diag: ["DS143 Læsion af plexus brachialis"],
+    proc: ["KACC28 Rekonstruktion af plexus brachialis"],
+    beskrivelse: [
+      "Patienten i rygleje.", "Optegner incision og infiltrerer med adrenalin 10 µg/ml i alt [ml=10] ml.",
+      "Medial incision distalt på humerus, som vinkler lateralt svt. albuebøjningen og fortsætter volart på underarmen.",
+      "Skarpt gennem huden. Stump dissektion proksimalt til intervallet mellem m. biceps og m. brachialis.",
+      "N. medianus, n. musculocutaneus og grene fra denne til m. biceps, m. brachialis og LABC identificeres.",
+      "AIN-fasciklen isoleres posteriort medialt i n. medianus.",
+      "Dissekerer herefter i dybden distalt og identificerer n. medianus medialt for arterien. Lacertus løsnes.",
+      "N. medianus følges til afgangen af AIN. AIN fridissekeres og følges herefter proksimalt til overarmen.",
+      "Brachialisgrenene stimuleres – tilfredsstillende respons. Nerven frilægges yderligere til acceptabel længde og deles.",
+      "AIN deles proksimalt.",
+      "Herefter gøres under mikroskop tensionsfri end-to-end-anastomose med Ethilon 9-0. Forstærkes med fibrinklæber.",
+      "Muskelfascien og subcutis lukkes med Vicryl 3-0.", "Huden lukkes med Stratafix 4-0.",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen."
+    ],
+    postop: ["&PLEXUS_POST"],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON"]
+  },
+
+  ucl: {
+    title: "UCL-sutur/reinsertion 1. finger",
+    indikation: ["Klinisk mistanke om løshed af ulnare kollaterale ligament, {@side:højre|venstre} 1. finger."],
+    anaest: ["(*) Generel anæstesi.", "( ) IC-blok (infraklavikulært-blok).", "( ) IV-regional anæstesi."],
+    diag: ["DS634F Traumatisk ruptur af metakarpofalangealligament i tommelfinger"],
+    proc: ["KNDE42D Åben rekonstruktion af ligament i håndens led uden fremmed materiale"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision af huden ulnart over 1. MCP-led.", "Dorsale nervegrene identificeres og skånes.",
+      "Aponeurosen deles længdegående proksimalt.", "Der gøres ovenstående fund.",
+      "Svarende til tidligere distale hæfte oprenses knoglen. Der isættes JuggerKnot 1,0 mm. Ligamentet sutureres ned til ankeret.",
+      "Aponeurosen lukkes med PremiCron 4-0.", "Huden lukkes med Ethilon 4-0.", "&HAEMO",
+      "Der infiltreres med Marcain m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml ved basis af 1. finger.",
+      "Der pålægges Mepilex, fluff, soft-band, radial gipsskinne og crepebind.", "&BLOD"
+    ],
+    implantater: ["Biomet JuggerKnot Suture Anchor 1,0 mm."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD", "&GIPS",
+      "Trådfjernelse efter 12-14 dage i Ortopædkirurgisk Ambulatorium.",
+      "Efter 5 uger fjernelse af gipsen i ambulatoriet og instruktion i genoptræning ved sygeplejerske, skal medgives pjecen \"Genoptræn din tommelfinger\".",
+      "Vurdering af hævelse, ømhed og cikatrice – behov for lægeligt tilsyn.",
+      "Hvis 1. finger kan føres til (nær) basis af 5. finger, kan patienten afsluttes med det samme. Ved nedsat bevægelighed kontrol efter 3-4 uger, telefonisk eller ved fremmøde hos sygeplejerske eller læge.",
+      "&INFEKTION", "Sygemelding i alt [uger=6] uger fra d.d.", "Bilkørsel tillades [tid=6 uger] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN"]
+  },
+
+  rcl: {
+    title: "RCL-sutur/reinsertion",
+    indikation: ["Klinisk mistanke om løshed af radiale kollaterale ligament, {@side:højre|venstre} {@finger} finger."],
+    anaest: ["(*) Generel anæstesi.", "( ) IC-blok (infraklavikulært-blok).", "( ) IV-regional anæstesi."],
+    diag: [
+      "( ) DS634G Traumatisk ruptur af metakarpofalangealligament i 2. finger",
+      "( ) DS634H Traumatisk ruptur af metakarpofalangealligament i 3. finger",
+      "( ) DS634I Traumatisk ruptur af metakarpofalangealligament i 4. finger",
+      "(*) DS634J Traumatisk ruptur af metakarpofalangealligament i 5. finger"
+    ],
+    proc: ["KNDE42D Åben rekonstruktion af ligament i håndens led uden fremmed materiale"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision af huden dorsoradialt over {@finger} MCP-led.",
+      "Dorsale nervegrene identificeres og skånes.", "Ekstensorhooden deles længdegående langs ekstensorsenen.",
+      "Ledkapslen deles længdegående.", "Der gøres ovenstående fund.",
+      "Svarende til tidligere distale hæfte oprenses knoglen. Der isættes JuggerKnot {1,0|1,4} mm. Ligamentet sutureres ned til ankeret.",
+      "Ekstensorhooden lukkes med PremiCron 4-0.", "Huden lukkes med Dafilon 5-0.", "&HAEMO",
+      "Der infiltreres med Marcain m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml ved basis af {@finger} finger.",
+      "Der pålægges Mepilex, fluff, soft-band og ulnar kantgipsskinne med inddragelse af 4. og 5. finger (MCP flekteret ca. 70°, PIP-led strakt). Fikseres med crepebind.",
+      "&BLOD"
+    ],
+    implantater: ["Biomet Suture Anchor {1,0|1,4} mm."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD", "&GIPS",
+      "Trådfjernelse efter 12-14 dage i Ortopædkirurgisk Ambulatorium ved sygeplejerske, genanlæggelse af gips.",
+      "Efter 5 uger fjernelse af gipsen i ambulatoriet og instruktion i genoptræning, skal medgives pjecen {\"Genoptræn dine fingre\"|\"Genoptræn din tommelfinger\"}.",
+      "Vurdering af behov for yderligere kontroller eller ergoterapeutisk vejledning.",
+      "Efter 6 uger ubegrænset aktivitet.", "&INFEKTION",
+      "Sygemelding i alt [uger=6] uger fra d.d.", "Bilkørsel tillades [tid=6 uger] efter operationen."
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage.", "Tablet Ibumetin 200 mg 2 stk. 4 gange dagligt i 2-3 dage."]
+  },
+
+  artroskopi: {
+    title: "Håndledsartroskopi (diagnostisk)",
+    anaest: ["&ANAEST_GEN"],
+    patologi: ["&ARTRO_FUND"],
+    beskrivelse: [
+      "&ARTRO_PORTAL", "Huden lukkes med Dafilon 4-0.",
+      "Der installeres Marcain m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml intraartikulært i radiokarpalleddet.",
+      "Der pålægges Mepilex, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE_ARTRO", "&TOER", "&BAD", "&PLASTER", "&TRAAD",
+      "Telefonisk opfølgning ved operatør efter [uger=6-8] uger.", "&INFEKTION",
+      "Sygemelding i alt [uger=2-4] uger fra d.d.", "Bilkørsel tillades [tid=1 uge] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON"]
+  },
+
+  tfcc: {
+    title: "Håndledsartroskopi – TFCC-sutur",
+    anaest: ["&ANAEST_GEN"],
+    patologi: ["&ARTRO_FUND"],
+    beskrivelse: [
+      "Armen placeret i traktionstårn.",
+      "Efter anlæggelse af blodtomhed laves to korte længdegående hudincisioner ved håndleddet medialt og lateralt for 4. ekstensorkulisse.",
+      "Med pean og stump trokar anlægges portal 3-4 og 4-5.",
+      "Radiokarpalleddet gennemgås, der findes løs TFCC som tidligere beskrevet.",
+      "Der laves hjælpeportal 6U.", "Guide indføres, og hudincision markeres over distale ulna.",
+      "Der laves 3 cm lang hudincision over distale ulna, dissekerer til knoglen, kutane nerver skånes.",
+      "Gennem guide opbores K-tråde, placeringen kontrolleres skopisk – tilfredsstillende.",
+      "K-tråde skiftes til kanyler, og suturen trækkes igennem.",
+      "Kanyler og guide fjernes, og suturen strammes til – opnår god nedbinding af TFCC.",
+      "Huden lukkes med Dafilon 4-0.",
+      "Der installeres Marcain m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml intraartikulært i radiokarpalleddet.",
+      "Der pålægges Mepilex, fluff, soft-band og vinkelgipsskinne med albuen i 90° fleksion og hånden i neutral, fikseres med crepebind.",
+      "&BLOD"
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE_ARTRO", "&TOER_G", "&BAD",
+      "Efter 2 uger fjernelse af gips og suturer i ambulatoriet (gerne sygeplejeambulatoriet).",
+      "Skal samme dag have anlagt Münsterbandage i ergoterapien, som skal anvendes i yderligere 6 uger (kopi af notat som henvisning til ergoterapien).",
+      "Efter 8-10 uger kontrol ved operatør og opstart af supinations-/pronationsøvelser (hammerøvelser), henvisning til ergoterapi.",
+      "&INFEKTION", "Sygemelding i alt [uger=8-12] uger fra d.d.", "Bilkørsel tillades [tid=8 uger] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON"]
+  },
+
+  sl_rekon: {
+    title: "SL-rekonstruktion (FCR-tenodese)",
+    indikation: ["{@side:Højresidig|Venstresidig} statisk reponibel SL-ligamentlæsion, DISI-fejlstilling. Ved artroskopi er der ikke påvist sekundær artrose."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["&DIAG_LIG"],
+    proc: ["KNDE42D Åben rekonstruktion af ligament i håndens led uden fremmed materiale"],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed gøres vinklet incision af huden dorsalt over håndleddet.",
+      "Grene fra n. radialis identificeres og skånes.",
+      "Ekstensorretinaklet åbnes svt. 3. kulisse. Senerne i 3. og 4. kulisse holdes til side.",
+      "Der laves artrotomi a.m. Berger.", "Mellemrummet mellem scaphoideum og lunatum oprenses.",
+      "Volar incision over tuberculum scaphoideum.", "Gennem hjælpeincision på underarmen høstes ca. ½ af FCR.",
+      "Placeringen af borekanalen i scaphoideum bestemmes med K-tråd og kontrolleres i gennemlysning. Efter justering bores over K-tråden med 3,5 mm kanyleret bor fra dorsalt svt. hæftet af tidligere SL-ligament til volart svt. tuberculum scaphoideum.",
+      "Senen trækkes gennem borekanalen.",
+      "Scaphoideum og lunatum reponeres og fikseres med {1,25|1,6} mm K-tråde isat fra radius umiddelbart proksimalt for Listers tuberkel til henholdsvis scaphoideum og lunatum – placeringen kontrolleres i gennemlysning.",
+      "K-trådene ombøjes, afbides og forsænkes under huden.",
+      "Med lyr laves \"grøft\" i lunatum svt. tidligere hæfte af SL-ligamentet.",
+      "Der isættes {1,0|1,4} mm JuggerKnot-anker.",
+      "Graften trækkes gennem slids i det radiotriquetrale ligament, strammes til og sutureres til ankeret og sig selv.",
+      "Artrotomien lukkes med {Ticron|Ethibond™} 4-0.", "Retinaklet sutureres med {Ticron|Ethibond™} 4-0.",
+      "Huden volart og dorsalt lukkes med Ethilon 4-0.", "&HAEMO",
+      "Der pålægges Mepilex, fluff, soft-band og dorsal gips.", "&BLOD"
+    ],
+    implantater: ["JuggerKnot-anker {1,0|1,4} mm og K-tråde {1,25|1,6} mm."],
+    postop: [
+      "Hånden eleveres i armpose.",
+      "#slynge Skal anvende fikseret mitella (armslynge), indtil armen er helt \"vågen\" efter bedøvelsen.",
+      "Medgives pjecen \"Gode råd – Efter operation af hånden\".",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, og må maksimalt belaste med 2 kg.",
+      "Efter 2 uger skiftning af bandagen og fjernelse af suturer i ambulatoriet.",
+      "Efter 6 uger tid til fjernelse af K-tråde i LA (HOP-tid), instruktion i genoptræning af håndled og henvisning til ergoterapi.",
+      "Skal udstyres med aftagelig håndledsskinne, som efter fjernelse af K-tråde anvendes i yderligere 4 uger.",
+      "Kontaktsport efter 6 måneder.", "Sygemelding afhængigt af erhverv, op til 6 måneder.", "- &INFEKTION"
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage.", "Tablet Tradolan 50 mg ved behov, max 6 stk. dagligt i op til 7 dage."]
+  },
+
+  sl_akut: {
+    title: "SL-sutur akut (artroskopi + åben)",
+    indikation: ["Efter undersøgelse i gennemlysning mistanke om aktuel {@side:højresidig|venstresidig} SL-ligamentlæsion."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["&DIAG_LIG"],
+    proc: ["KNDE42D Åben rekonstruktion af ligament i håndens led uden fremmed materiale"],
+    patologi: ["&ARTRO_FUND"],
+    beskrivelse: [
+      "&ARTRO_PORTAL", "Der fortsættes derfor med åben operation.",
+      "Vinklet incision af huden dorsalt over håndleddet.", "Grene fra n. radialis identificeres og skånes.",
+      "Ekstensorretinaklet åbnes svt. 3. kulisse. Senerne i 3. og 4. kulisse holdes til side.", "PIN kuperes.",
+      "Der laves artrotomi a.m. Berger.", "SL-leddet reponeres og fikseres med K-tråde under gennemlysning.",
+      "Herefter isættes 2 JuggerKnot-ankre, og SL-ligamentet sutureres.",
+      "Membranen sutureres med enkelte suturer MaxBraid 4-0.", "Der laves kapsulodese.",
+      "Artrotomien lukkes med MaxBraid 4-0.", "Retinaklet sutureres med MaxBraid 4-0.",
+      "Huden volart og dorsalt lukkes med Ethilon 4-0.", "&HAEMO",
+      "Der pålægges Mepilex, fluff, soft-band og dorsal gips.", "&BLOD"
+    ],
+    implantater: ["JuggerKnot-suturankre 1,0 mm, [antal=2] stk.", "K-tråde."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_G", "&BAD", "Forbindingen lades urørt til trådfjernelse.", "&GIPS",
+      "Trådfjernelse efter 12-14 dage i Ortopædkirurgisk Ambulatorium.",
+      "Efter 6 uger tid til fjernelse af K-tråde i LA (HOP-tid), instruktion i genoptræning af håndled og henvisning til ergoterapi.",
+      "Skal udstyres med aftagelig håndledsskinne, som efter fjernelse af K-tråde anvendes i yderligere 4 uger.",
+      "Kontrol ved operatør efter [uger=12] uger.", "&INFEKTION",
+      "Sygemelding i alt [uger=6-12] uger fra d.d.", "Bilkørsel tillades [tid=6 uger] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN", "Mod stærke smerter medgives Tablet Morfin 10 mg, [stk=6] stk. til brug ved behov."]
+  },
+
+  ulna_resektion: {
+    title: "Ulna resektion",
+    indikation: ["{@side:Højresidig|Venstresidig} ulnar impingement."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DT921 Følgetilstand efter fraktur i overekstremitet"],
+    proc: ["KNCK12C Excision af distal del af ulna"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Længdegående incision af huden ulnart over distale ulna, i alt ca. 6 cm.",
+      "Dorsale grene fra n. ulnaris identificeres distalt i incisionen og skånes.", "Stumpt gennem subcutis. Fascien løsnes.",
+      "Ulna oversaves med oscillerende sav [cm] cm proksimalt for processus styloideus ulnae.",
+      "Knoglefragmentet frilægges og fjernes.", "&HAEMO", "Subcutis lukkes med Vicryl 3-0.", "Huden lukkes med Ethilon 4-0.",
+      "Der pålægges Mepilex, fluff, soft-band, dorsal gips og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_G", "&BAD", "&GIPS",
+      "Trådfjernelse og fjernelse af bandage efter 12-14 dage {hos egen læge|i Ortopædkirurgisk Ambulatorium}.",
+      "Må herefter bruge hånden frit efter evne.", "&INFEKTION",
+      "Sygemelding i alt [uger=4-6] uger fra d.d.", "Bilkørsel tillades [tid=4-6 uger] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON"]
+  },
+
+  ulna_fork: {
+    title: "Ulna forkortningsosteotomi (Acumed)",
+    indikation: ["{@side:Højresidig|Venstresidig} ulnar impingement."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DT921 Følgetilstand efter fraktur i overekstremitet"],
+    proc: ["KNCK62 Forkortningsosteotomi på distal del af ulna"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Længdegående incision af huden ulnart over distale ulna, i alt ca. 12 cm.",
+      "Dorsale grene fra n. ulnaris identificeres distalt i incisionen og skånes.",
+      "Stumpt gennem subcutis. Fascien løsnes, og volare flade af ulna eksponeres.",
+      "Skinnen påsættes og fikseres temporært distalt med en kortikalisskrue samt K-tråd, proksimalt med reduktionspeg og K-tråd.",
+      "Afsavningsguiden monteres og holdes midlertidigt med K-tråd.",
+      "Med oscillerende sav laves dobbelt osteotomi. Forkortning på i alt [mm] mm.",
+      "Afsavningsguiden fjernes. Der sættes yderligere en skrue distalt.",
+      "Proksimale K-tråd fjernes, og osteotomien lukkes med speciel reduktionstang.",
+      "Der sættes yderligere en skrue proksimalt med kompression over osteotomien.",
+      "Herefter opbores til lagskrue på tværs af osteotomien, som isættes.", "Resterende skruer isættes.",
+      "Endelig osteotomi kontrolleres i gennemlysning og findes tilfredsstillende.",
+      "&HAEMO", "Subcutis lukkes med Vicryl 3-0.", "Huden lukkes med Ethilon 4-0.",
+      "Der pålægges Mepilex, fluff, soft-band, dorsal gips og crepebind.", "&BLOD"
+    ],
+    implantater: ["Acumed Osteotomy System – Ulna Shortening. Skinne: 6-Hole Ulna Shortening Plate."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD", "&GIPS",
+      "Efter 2 uger fjernelse af gips og suturer i ambulatoriet. Radiologisk kontrol af håndled (indikation: \"Stilling efter ulnaforkortningsosteotomi\"). Genanlæggelse af gipsskinne.",
+      "Efter 6 uger fjernelse af gips. Klinisk og radiologisk kontrol (røntgenindikation: \"Stillings- og helingskontrol 6 uger efter ulnaforkortningsosteotomi\"). Vurdering af behov for yderligere kontroller eller ergoterapeutisk vejledning.",
+      "&INFEKTION", "Sygemelding i alt [uger=12] uger fra d.d.", "Bilkørsel tillades [tid=8 uger] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON", "(Af hensyn til teoretisk risiko for påvirkning af knogleheling bør NSAID-præparater undgås.)"]
+  },
+
+  ulna_fork_newclip: {
+    title: "Ulna forkortningsosteotomi (Newclip)",
+    indikation: ["{@side:Højresidig|Venstresidig} ulnar impingement."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DT921 Følgetilstand efter fraktur i overekstremitet"],
+    proc: ["KNCK62 Forkortningsosteotomi på distal del af ulna"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Længdegående incision af huden ulnart-volart over distale ulna, i alt ca. 12 cm.",
+      "Dorsale grene fra n. ulnaris identificeres distalt i incisionen og skånes.",
+      "Stumpt gennem subcutis. Fascien løsnes, og volare flade af ulna eksponeres.",
+      "Skinnen påsættes og fikseres med en 3,5 mm låseskrue distalt.",
+      "Med guide placeres 2,2 mm K-tråd samt en 3,5 mm kortikalisskrue i det aflange hul.",
+      "Der sættes yderligere en låseskrue distalt.", "Afsavningsguiden monteres.",
+      "Med oscillerende sav laves dobbelt osteotomi. Forkortning på i alt [mm] mm.",
+      "Afsavningsguiden fjernes. Der laves kompression med specialnøgle over K-tråden.",
+      "Da der er opnået god kompression, strammes kortikalisskruen.",
+      "Der sættes yderligere en låseskrue proksimalt.",
+      "Herefter opbores til lagskrue på tværs af osteotomien, som isættes.",
+      "Der sættes yderligere en låseskrue distalt.",
+      "Endelig osteotomi kontrolleres i gennemlysning og findes tilfredsstillende.",
+      "&HAEMO", "Subcutis lukkes med Vicryl 3-0.", "Huden lukkes med Ethilon 4-0.",
+      "Der pålægges Mepilex, fluff, soft-band, dorsal gips og crepebind.", "&BLOD"
+    ],
+    implantater: ["Newclip ulna-forkortningsskinne."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_GIPS", "&BAD", "&GIPS",
+      "Efter 2 uger fjernelse af gips og suturer i ambulatoriet. Radiologisk kontrol af håndled (indikation: \"Stilling efter ulnaforkortningsosteotomi\").",
+      "Herefter aftagelig håndledsskinne i yderligere 4 uger.",
+      "Efter 6 uger klinisk og radiologisk kontrol (røntgenindikation: \"Stillings- og helingskontrol 6 uger efter ulnaforkortningsosteotomi\"). Vurdering af behov for yderligere kontroller eller ergoterapeutisk vejledning.",
+      "&INFEKTION", "Sygemelding i [uger=6-12] uger fra d.d.", "Bilkørsel tillades [tid=8 uger] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON", "(Af hensyn til teoretisk risiko for påvirkning af knogleheling bør NSAID-præparater undgås.)"]
+  },
+
+  re_weilby: {
+    title: "Re-Weilby ECRL-suspensionsartroplastik",
+    indikation: ["Tidligere operation for {@side:højresidig|venstresidig} tommelrodsledsartrose. Vedvarende smerter. Radiologisk tegn på subsidens. Der findes indikation for suspensionsartroplastik."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["&DIAG_CMC"],
+    proc: ["KNDG12 Interpositionsartroplastik i 1. karpometakarpalled"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision af huden radialt volart gennem tidligere cikatrice.",
+      "Kaviteten oprenses, og tidligere artroplastik identificeres.", "Foden af 1. metakarp fjernes med osteotom.",
+      "Gennem to hjælpeincisioner dorsalt over basis af 2. metakarp og proksimalt på underarmen høstes halvdelen af ECRL, hæftet distalt.",
+      "Med 2,9 mm bor laves borehul i basis af 2. metakarp.", "Senegraften trækkes gennem borehullet og ind i kaviteten.",
+      "Med 2,9 mm bor laves borehul i basis af 1. metakarp, vinkelret på neglens plan.",
+      "Senegraften trækkes gennem borehullet, tilbage omkring sig selv mellem 1. og 2. metakarp. Ved opstramning trækkes 1. metakarp distalt.",
+      "Senegraften fikseres til sig selv med Ethibond 4-0.",
+      "Resterne af senegraften interponeres mellem 1. metakarp og scaphoideum.",
+      "Huden lukkes med Ethilon 5-0.", "&HAEMO",
+      "Der pålægges Mepilex, fluff, soft-band, radial gipsskinne og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_G", "&BAD", "&GIPS",
+      "Efter 3 uger fjernelse af gips og suturer i ambulatoriet og instruktion i genoptræning, skal medgives pjecen \"Genoptræn din tommelfinger\".",
+      "Vurdering af behov for yderligere kontroller eller ergoterapeutisk vejledning.", "Efter 6 uger ubegrænset aktivitet.",
+      "&INFEKTION", "Sygemelding op til [uger=12] uger fra d.d. afhængigt af erhverv.", "Bilkørsel tillades [tid=3 uger] efter operationen."
+    ],
+    medicin: [
+      "Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage.",
+      "Tablet Ibumetin 200 mg 2 stk. 3 gange dagligt i 2-3 dage.",
+      "Tablet Tradolan 50 mg ved behov i det første døgn efter operation. Medgives [stk=6] stk."
+    ]
+  },
+
+  artrodese_haandled: {
+    title: "Håndledsartrodese",
+    indikation: ["{@side:Højresidig|Venstresidig} [diagnose=scaphoideumpseudoartrose]."],
+    anaest: ["&ANAEST_GEN"],
+    diag: [
+      "( ) DM190 Primær artrose i andet (andre) led", "( ) DM190A Primær artrose",
+      "( ) DM191 Posttraumatisk artrose i andet (andre) led", "( ) DM191A Posttraumatisk artrose UNS",
+      "( ) DM192 Anden sekundær artrose i andet (andre) led", "( ) DM192A Anden sekundær artrose UNS",
+      "(*) DM841 Pseudoartrose"
+    ],
+    proc: [
+      "KNDG40 Artrodese med intern fiksation i radiokarpalled",
+      "KNCN09 Autotransplantation af knogle på albue eller underarm",
+      "- KNCN19 Allotransplantation af knogle på albue eller underarm",
+      "- KYNA01 Kortikospongiøs knogle fra bækken", "- KYNA03 Kortikospongiøs knogle, anden"
+    ],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Længdegående incision dorsalt langs basis af 3. metakarp og over Listers tuberkel.",
+      "Grene fra n. radialis identificeres og skånes.", "Retinaklet åbnes gennem 3. kulisse og løsnes radialt.",
+      "Går gennem 4. kulisse. PIN kuperes.", "Åbner til håndleddet. Scaphoideum, lunatum og triquetrum fjernes.",
+      "Med fræser fjernes brusken fra radius og capitatum.", "3. CMC-led denuderes med fræser og fyldes med knoglegraft.",
+      "Skinnen påsættes og fikseres distalt og herefter proksimalt med kompression.", "Supplerer med spongiøs knoglegraft.",
+      "Artrotomien lukkes med {Ticron™|Ethibond™} 4-0.", "Seneskeden sutureres med {Ticron™|Ethibond™} 4-0.",
+      "Huden lukkes med Ethilon™ 4-0.", "&HAEMO",
+      "Der pålægges Mepilex®, fluff, soft-band, dorsoradial gips og crepebind.", "&BLOD"
+    ],
+    implantater: ["DePuy Synthes LCP Wrist Fusion System."],
+    postop: [
+      "&SLYNGE",
+      "Patienten bør følge vejledning i pjecen \"Gode råd – Efter operation i hånden\" og, hvis ikke allerede udleveret, \"Stivgørende operation af håndleddet\".",
+      "&TOER_GIPS", "&BAD",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, og må maksimalt belaste med 2 kg.",
+      "Efter 2 uger skiftning af gips og fjernelse af suturer i ambulatoriet (evt. ved reservelæge). Instruktion i genoptræning af fingre, medgives pjecen \"Genoptræn dine fingre\". Anlæggelse af ny dorsal gipsskinne.",
+      "Efter 6 uger klinisk og radiologisk kontrol (røntgenindikation: 6-ugerskontrol efter artrodese af {@side:højre|venstre} håndled).",
+      "Efter 12 uger klinisk og radiologisk kontrol (røntgenindikation: helings- og stillingskontrol 12 uger efter artrodese af {@side:højre|venstre} håndled).",
+      "Belastning gradvist efter 3 måneder.", "Kontaktsport efter 6 måneder.",
+      "Sygemelding afhængigt af erhverv, op til 6 måneder.", "&INFEKTION",
+      "Bilkørsel tillades [tid=8 uger] efter operationen."
+    ],
+    medicin: [
+      "(*) «Pamol/Ipren» Smertebehandling: Tablet Pamol 500 mg, 2 tabletter x 4 daglig. Ved behov kan suppleres med Tablet Ipren 400 mg x 3 daglig. (Af hensyn til teoretisk risiko for påvirkning af knogleheling bør længerevarende brug af NSAID-præparater undgås.)",
+      "( ) «Panodil/Tradolan» Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til 14 dage. Tablet Tradolan 50 mg ved behov, max 6 stk. dagligt i op til 7 dage. (Af hensyn til teoretisk risiko for påvirkning af knogleheling bør NSAID-præparater undgås.)",
+      "- Mod stærke smerter medgives Tablet Morfin 10 mg, [stk] stk. til brug ved behov."
+    ]
+  },
+
+  artrodese_dip: {
+    title: "DIP-artrodese",
+    indikation: ["Symptomgivende artrose i {@side:højre|venstre} {@finger} fingers yderled."],
+    anaest: ["&ANAEST"],
+    diag: ["DM190 Primær artrose i andet (andre) led"],
+    proc: ["KNDG46 Artrodese m. intern fiksation i interfalangealled"],
+    beskrivelse: [
+      "Der anlægges fingerstase.", "H-formet incision dorsalt over DIP-leddet.", "Ekstensorsenen deles.",
+      "Brusken fjernes med lüer.", "Begge ender tilpasses (cup-and-cone).",
+      "Artrodesen fikseres med en længdegående K-tråd og en skrå K-tråd. Der påsættes perler.",
+      "Ekstensorsenen sutureres med Ethibond 4-0.", "Huden lukkes med Ethilon 5-0.",
+      "Der anlægges Mepilex, gaze, soft-band, dorsal gipsskinne og crepebind.", "Fingerstasen løsnes.",
+      "Der lægges lokal anæstesi med Marcain (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen."
+    ],
+    implantater: ["K-tråde 2 stk. 1,0 mm."],
+    postop: [
+      "- &SLYNGE", "Elevation af hånden.", "&PJECE", "&TOER_G", "&BAD", "&GIPS",
+      "Trådfjernelse efter 12-14 dage i Ortopædkirurgisk Ambulatorium.",
+      "Genanlæggelse af ny gips eller enfingerskinne afhængigt af patientens ønske.",
+      "Klinisk og radiologisk kontrol ved operatør efter 6 uger.", "&INFEKTION",
+      "Sygemelding i alt [uger=6-10] uger fra d.d.", "Bilkørsel tillades [tid=6-10 uger] efter operationen."
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage."]
+  },
+
+  carpal_boss: {
+    title: "Karpal bossing",
+    indikation: ["{@side:Højresidig|Venstresidig} smertefuld karpal bossing. CT-verificeret. Ikke tegn på bruskdegeneration i CMC-led."],
+    anaest: ["(*) Generel anæstesi.", "( ) IC-blok (infraklavikulært-blok).", "( ) IV-regional anæstesi."],
+    diag: ["DM190 Anden artrose", "- DM674 Ganglion"],
+    proc: ["KNDK12 Resektion eller excision af knoglevæv i metakarpalknogle", "- KNDM39 Excision af synovialganglie i hånd"],
+    patologi: ["- Dorsalt håndledsganglion udgående fra SL-intervallet."],
+    beskrivelse: [
+      "Efter anlæggelse af blodtomhed tværgående incision dorsalt over 2. og 3. CMC-led.", "Subkutane nerver skånes.",
+      "- Gangliet fjernes.", "ECRB holdes til side, og kapsel og periost løsnes længdegående.",
+      "Med lüer og osteotom fjernes randudbygning på basis af 2. og 3. metakarp og tilstødende del af capitatum og trapezoideum, indtil synlig bruskkant.",
+      "&HAEMO", "Artrotomien lukkes med Ticron 4-0.", "Huden lukkes med Ethilon 4-0.",
+      "Der lægges lokal anæstesi med Marcain (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml] ml omkring cikatricen.",
+      "Der pålægges Mepilex Transfer, gaze, soft-band, dorsal gipsskinne og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "- &SLYNGE", "Elevation af hånden.", "Medgives pjecen \"Gode råd – Efter operation af hånden\".",
+      "Må bruge hånden efter evne, maks. belastning 2 kg.", "Efter 3 uger fjernelse af gips og suturer i ambulatoriet.",
+      "Må herefter bruge hånden uden restriktioner.", "Sygemelding [uger=4-6] uger afhængigt af erhverv."
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage.", "Tablet Ibumetin 400 mg 4 gange dagligt i 7 dage."]
+  },
+
+  swanson_pip_dorsal: {
+    title: "Swanson-protese PIP (dorsal adgang)",
+    indikation: ["Artrose."],
+    anaest: ["&ANAEST"],
+    diag: ["DM159 Polyartrose UNS"],
+    proc: ["KNDB80B Prim. indsæt. af alle komp. af protese i fingerled"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "C-formet incision over PIP-leddet.",
+      "Ekstensorsenen og midterstrimlen deles længdegående.",
+      "Caput phalangis proximalis afsaves, kollaterale ligamenter skånes.", "Ledfladen på phalanx media afsaves.",
+      "Åbner marvkanal med syl.", "Reames med håndreamer.", "Isætter prøveprotese størrelse [str=0].",
+      "Passende bredde, sidestabil, kan ekstenderes fuldt uden tendens. Lukserer ikke ved fleksion.",
+      "Begge knogleender oprenses med fil og lyr. Der skylles.", "Endelig protese isættes.", "&HAEMO",
+      "Ekstensorsenen lukkes med Ti-Cron 4-0.", "Huden lukkes med Ethilon 5-0.",
+      "Der pålægges Mepilex, fluff, Celona, dorsal gipsskinne og crepebind.", "- &BLOD"
+    ],
+    implantater: ["Wright Medical Group SWANSON Finger Joint Implants, størrelse: [str=0]."],
+    postop: [
+      "- &SLYNGE", "Elevation af hånden.",
+      "Medgives pjecen \"Gode råd – Efter operation af hånden\" og, hvis ikke allerede udleveret, \"Protese til fingerled – Swanson-protese\".",
+      "Må bruge hånden efter evne.", "Efter 1 uge fjernelse af forbinding i ambulatoriet.",
+      "Skal herefter ses i ergoterapien og opstarte bevægeøvelser.",
+      "Skal følges i ergoterapien med regelmæssige lægelige kontroller.",
+      "Suturfjernelse i ambulatoriet om 10-14 dage.", "Forventet sygemelding ca. [uger=6-8] uger."
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=7] dage.", "Tablet Ibumetin 200 mg 2 stk. 4 gange dagligt i 2-3 dage."]
+  },
+
+  leddistraktion: {
+    title: "Leddistraktion finger",
+    indikation: ["{@side:Højresidig|Venstresidig} ledkontraktur, {@finger} finger."],
+    anaest: ["&ANAEST"],
+    proc: ["KNDT49 Korrektion af deformitet af håndled eller hånd med ekstern eller intern fiksation"],
+    patologi: ["Ledkontraktur på [led]."],
+    beskrivelse: [
+      "I gennemlysning isættes en Schanz-skrue i basis af proksimale phalanx og to Schanz-skruer i phalanx media.",
+      "Distraktoren påsættes og forlænges, indtil passende stramning.",
+      "Der pålægges Mepilex omkring skruerne, fikseres med gaze.",
+      "Der lægges lokal anæstesi med Marcain (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml som fingerblok."
+    ],
+    postop: [
+      "- &SLYNGE", "Elevation af hånden.", "Medgives pjecen \"Gode råd – Efter operation af hånden\".",
+      "Må bruge hånden efter evne.", "Forbindingen må fjernes om 2 dage. Herefter opstart af distraktion.",
+      "Medgives skriftlig information om pinpleje og distraktion.",
+      "To gange dagligt forlænges med en kvart omgang.",
+      "Efter 10 dage klinisk og radiologisk kontrol i ambulatoriet hos {undertegnede|KLH}.",
+      "Når der er opnået tilstrækkelig distraktion, skal apparatet låses og anvendes i yderligere en uge. Herefter opstart af ergoterapi."
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=14] dage."]
+  },
+
+  korrektionsosteotomi: {
+    title: "Korrektionsosteotomi distale radius – volar plade",
+    indikation: ["Fejlhelet {@side:højresidig|venstresidig} distal radiusfraktur."],
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DT921 Følgetilstand efter fraktur i overekstremitet"],
+    proc: [
+      "KNCK65A Forlængelsesosteotomi på distal del af radius",
+      "- KNCN09 Autotransplantation af knogle på albue eller underarm",
+      "- KNCN19 Allotransplantation af knogle på albue eller underarm",
+      "- KYNA01 Kortikospongiøs knogle fra bækken", "- KYNA03 Kortikospongiøs knogle, anden"
+    ],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Længdegående incision af huden volart over FCR.",
+      "FCR holdes ulnart, og bunden af seneskeden spaltes.", "Stumpt til m. pronator quadratus, som løsnes radialt.",
+      "Skinnen påsættes og fikseres temporært distalt med K-tråde, kontrolleres i gennemlysning og tilpasses indtil tilfredsstillende position.",
+      "Skinnen fjernes. Osteotomilinjen identificeres i gennemlysning og markeres. Radius gennemsaves.",
+      "Skinnen fikseres med i alt [antal] skruer distalt.",
+      "Fikseres herefter proksimalt, således at der opnås korrektion af dorsal vinkling, radial inklination og forlængelse af radius. Fikseres med [antal] skruer proksimalt.",
+      "Endelig kontrolleres osteotomien i gennemlysning og findes tilfredsstillende.", "&HAEMO",
+      "M. pronator quadratus reinsereres med Vicryl™ 4-0.", "Huden lukkes med Ethilon™ 4-0.",
+      "Der pålægges Mepilex®, fluff, soft-band, dorsal gips og crepebind.", "&BLOD"
+    ],
+    implantater: ["(*) DePuy Synthes Variable Angle LCP® Two-Column Volar Distal Radius Plate 2.4.", "( ) Acumed® Acu-Loc® 2 Wrist Plating System."],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER_G", "&BAD", "&GIPS",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, og må maksimalt belaste med 2 kg.",
+      "Efter 2 uger fjernelse af gips og suturer i ambulatoriet. Anlæggelse af aftagelig håndledsskinne (skinnen må fjernes i forbindelse med bad og øvelser). Instruktion i genoptræning, skal medgives pjecen \"Brækket håndled\".",
+      "Efter 6 uger klinisk og radiologisk kontrol (røntgenindikation: \"Stillings- og helingskontrol 6 uger efter korrektionsosteotomi af distale radius\"). Vurdering af behov for yderligere kontroller eller ergoterapeutisk vejledning.",
+      "&INFEKTION", "Sygemelding i alt [uger=12] uger fra d.d.", "Bilkørsel tillades [tid=6 uger] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON", "(Af hensyn til teoretisk risiko for påvirkning af knogleheling bør NSAID-præparater undgås.)"]
+  },
+
+  fjern_ktraade: {
+    title: "Fjernelse af K-tråde",
+    anaest: ["&ANAEST"],
+    diag: ["[primær diagnose]"],
+    proc: ["(*) KNDU49 Fjernelse af internt fiksationsudstyr i hånd eller håndled", "( ) KNCU49 Fjernelse af internt fiksationsudstyr i albue eller underarm"],
+    beskrivelse: [
+      "Kort incision over K-tråde.", "Stumpt til K-tråd med pean.", "K-tråd fjernes med tang.",
+      "Huden lukkes med Ethilon 4-0.", "Der pålægges Mepilex Border."
+    ],
+    postop: [
+      "- &SLYNGE", "Elevation af hånden.", "&PJECE",
+      "- Instrueres i genoptræning af fingre, medgives pjecen \"Genoptræn dine fingre\".",
+      "- Instrueres i genoptræning af tommelfinger, medgives pjecen \"Genoptræn din tommelfinger\".",
+      "- Instrueres i genoptræning af håndled, medgives pjecen \"Genoptræn dit håndled\".",
+      "Plaster må fjernes efter 3 dage. Såret må bruses over og duppes med et rent håndklæde eller lufttørre. Når såret er tørt, kan der påsættes almindeligt hæfteplaster. Plasteret kan skiftes efter behov.",
+      "&TRAAD", "&TOER", "&BAD", "&INFEKTION",
+      "- Bevægelseskontrol om 2-3 uger i ambulatoriet.", "- Kontrol i ambulatoriet om 6-8 uger.",
+      "- Henvises til {specialiseret|kommunal} ergoterapeutisk genoptræning.",
+      "Sygemelding i alt [uger] uger fra d.d.", "Bilkørsel tillades [uger] uger efter operationen."
+    ],
+    medicin: ["Smertebehandling: Tablet Pamol 500 mg, 2 tabletter x 4 daglig i op til 1 uge.", "&IPREN"]
+  },
+
+  replant_haand: {
+    title: "Replantation hånd",
+    indikation: ["{Total|Funktionel} amputation af {@side:højre|venstre} hånd."],
+    anaest: ["Generel anæstesi og aksillært smertekateter (infraklavikulært blok)."],
+    diag: ["DS684 Traumatisk amputation af hånd"],
+    proc: ["KNDP29 Replantation af hånd"],
+    patologi: [
+      "{@side:Højre|Venstre} hånd:", "Hudlæsion på niveau med frakturen.", "Fraktur af distale radius, ulna intakt.",
+      "Overskæring af følgende strukturer dorsalt: vener, dorsale nervegrene fra n. radialis.",
+      "Overskæring af følgende sener dorsalt: [sener=APL, EPB, ECRB, ECRL, EPL, EDC 2-5, EDM, ECU].",
+      "Overskæring af følgende strukturer volart: [strukturer=n. medianus, n. ulnaris, a. radialis, a. ulnaris].",
+      "Overskæring af følgende sener volart: [sener=PL, FCR, FCU, FPL, FDS 2-5, FDP 2-5]."
+    ],
+    beskrivelse: ["&REPLANT_BESKR", "Huden lukkes med Novosyn Quick 4-0.", "Der pålægges Mepilex, fluff, soft-band, crepebind, papir, dorsal gips og crepebind."],
+    postop: ["&REPLANT_POST"],
+    medicin: ["&REPLANT_MED"]
+  },
+
+  replant_finger: {
+    title: "Replantation finger",
+    indikation: ["{Total|Funktionel} amputation af {@finger} finger på {@side:højre|venstre} hånd."],
+    anaest: ["Generel anæstesi og aksillært smertekateter (infraklavikulært blok)."],
+    diag: ["DS683 Traumatisk amputation af flere fingre og dele af hånd eller håndled"],
+    proc: ["KNDP09 Replantation af finger"],
+    patologi: [
+      "{@side:Højre|Venstre} hånd:",
+      "- «1. finger» Fraktur af {proksimale|distale} phalanx. {Delvis|Total} overskæring af FPL og {ulnare|radiale|begge} nerve/arterie på niveau med [niveau]. {Delvis|Total} overskæring af EPL.",
+      "- «2. finger» Fraktur af {proksimale|midterste|distale} phalanx. {Delvis|Total} overskæring af {FDP|FDS|FDP og FDS} og {ulnare|radiale|begge} nerve/arterie på niveau med [niveau]. {Delvis|Total} overskæring af EDC.",
+      "- «3. finger» Fraktur af {proksimale|midterste|distale} phalanx. {Delvis|Total} overskæring af {FDP|FDS|FDP og FDS} og {ulnare|radiale|begge} nerve/arterie på niveau med [niveau]. {Delvis|Total} overskæring af EDC.",
+      "- «4. finger» Fraktur af {proksimale|midterste|distale} phalanx. {Delvis|Total} overskæring af {FDP|FDS|FDP og FDS} og {ulnare|radiale|begge} nerve/arterie på niveau med [niveau]. {Delvis|Total} overskæring af EDC.",
+      "- «5. finger» Fraktur af {proksimale|midterste|distale} phalanx. {Delvis|Total} overskæring af {FDP|FDS|FDP og FDS} og {ulnare|radiale|begge} nerve/arterie på niveau med [niveau]. {Delvis|Total} overskæring af EDC."
+    ],
+    beskrivelse: ["&REPLANT_BESKR", "Huden lukkes med Vicryl Rapid 4-0.", "Der pålægges Mepilex, fluff, soft-band, crepebind, papir, dorsal gips og crepebind."],
+    postop: ["&REPLANT_POST"],
+    medicin: ["&REPLANT_MED"]
+  },
+
+  mukos_cyste: {
+    title: "Mukøs cyste",
+    anaest: ["Fingerblok med Lidokain m. adrenalin 20 mg/5 µg/ml i alt [ml] ml."],
+    diag: ["(*) DM713A Synovialcyste UNS", "( ) DM674 Ganglion"],
+    proc: ["KNDM39B Excision af synovialganglie i hånd"],
+    patologi: ["Mukøs cyste udgået fra {DIP-leddet|IP-leddet} på {@finger} finger."],
+    beskrivelse: [
+      "Incision over cysten.", "Cysten frilægges og excideres in toto.",
+      "Den underliggende eksostose afbides, og der udføres lokal synovektomi.", "Ekstensorsenen efterlades uden skade.",
+      "&HAEMO", "Huden lukkes med Ethilon™ 5-0.", "Der pålægges Mepilex® transfer, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "&PJECE", "&TOER", "&BAD", "&PLASTER", "&TRAAD", "&INFEKTION",
+      "Sygemelding i alt [uger=2] uger fra d.d.", "Bilkørsel tillades [tid=3 dage] efter operationen."
+    ],
+    medicin: ["&PAMOL", "&IPREN"]
+  },
+
+  arvaev: {
+    title: "Arvævskorrektion / lapplastik",
+    anaest: ["&ANAEST"],
+    diag: [
+      "(*) DT920 Følgetilstand efter sårlæsion på overekstremitet",
+      "( ) DT926 Følgetilstand efter knusningslæsion eller traumatisk amputation på overekstremitet",
+      "( ) DT926A Følgetilstand efter traumatisk amputation på overekstremitet",
+      "( ) DT926B Følgetilstand efter knusningslæsion på overekstremitet"
+    ],
+    proc: [
+      "KQCE20 Excision og korrektion af ar på overekstremitet",
+      "- KQCE25 Excision og korrektion af ar efter forbrænding på overekstremitet",
+      "- KQCE30 Excision og korrektion af postoperativt ar på overekstremitet",
+      "- KQCE35 Dækning af huddefekt efter operation eller skade på overekstremitet",
+      "- KQCE40 Korrektion af hudforandring efter hudsygdom på overekstremitet",
+      "- KZWA00 Rotationslap", "- KZWA10 Transpositionslap", "- KZWA11 Subkutant stilket lap",
+      "- KZWA20 Distancelap", "- KZWA25 V-Y- eller Y-V-plastik", "KZWA30 Z-plastik", "- KZWA35 W-plastik"
+    ],
+    beskrivelse: ["Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen."],
+    postop: [
+      "Hånden eleveres i armpose.",
+      "#slynge Skal anvende fikseret mitella (armslynge), indtil armen er helt \"vågen\" efter bedøvelsen.",
+      "Medgives pjecen \"Gode råd – Efter operation af hånden\".",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, og må maksimalt belaste med 2 kg.",
+      "&ENGLEHUD", "- &INFEKTION"
+    ],
+    medicin: ["- &PAMOL", "- &IPREN", "&MORFIN"]
+  },
+
+  knogleforl: {
+    title: "Knogleforlængelse med ekstern fiksation",
+    anaest: ["&ANAEST"],
+    proc: ["KNDT49 Korrektion af deformitet af håndled eller hånd med ekstern eller intern fiksation"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.", "Incision dorsalt over {@finger} metakarp på {@side:højre|venstre} hånd.",
+      "Dissekerer stumpt til knoglen under hensyntagen til kutane nerver.",
+      "I gennemlysning isættes 2 Schanz-skruer proksimalt og 2 Schanz-skruer distalt i {@finger} metakarp.",
+      "Cube-fix påsættes.", "Der laves osteotomi nær basis af {@finger} metakarp med osteotomer.",
+      "Forlænges til [mm=20] mm på distraktoren.", "Huden lukkes med Vicryl Rapid 4-0.",
+      "Der pålægges Mepilex omkring skruerne, fikseres med gaze.",
+      "Der lægges lokal anæstesi med Marcain (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml {omkring cikatricen|som fingerblok}."
+    ],
+    postop: [
+      "&SLYNGE", "&PJECE", "&TOER", "&BAD", "Forbindingen lades urørt til kontrol.",
+      "Første kontrol ved [hvem] den [dato]. Forbindingen skiftes og reduceres. Patienten instrueres i distraktion.",
+      "Distraktion 1 mm dagligt, dvs. ca. 0,5 mm 2 gange dagligt.",
+      "2 uger postoperativt kontrol i Ortopædkirurgisk Ambulatorium inkl. røntgen af {@finger} metakarp.",
+      "Efter 3 uger kontrol i Ortopædkirurgisk Ambulatorium inkl. røntgen af {@finger} metakarp. Forventer her, at forlængelsen kan ophøre, afhængigt af røntgenbilledet. Videre kontroller planlægges herefter.",
+      "&INFEKTION", "Sygemelding i alt [uger=8-12] uger fra d.d.", "&ENGLEHUD"
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN_ON"]
+  },
+
+  kompartment: {
+    title: "Kronisk kompartmentsyndrom underarm",
+    anaest: ["&ANAEST_GEN"],
+    diag: ["DM622A Ikke-traumatisk compartmentsyndrom"],
+    proc: ["KNCM09 Fasciotomi på underarm"],
+    beskrivelse: [
+      "Der anlægges blodtomhed.",
+      "«Volart» Incision volart på antebrachium, proksimalt over ca. 10 cm på en linje fra processus styloideus radii til mediale epikondyl.",
+      "Den superficielle fascie spaltes.", "N. og a. ulnaris opsøges.",
+      "Herefter spaltes den dybe fascie over FDP under hensyn til nervegrene.",
+      "Herefter spaltes superficielt og profundt, så hele fascien over muskelbugen er spaltet.",
+      "Huden lukkes med Ethilon™ 4-0.",
+      "«Dorsalt» Incision dorsalt på antebrachium, proksimalt over ca. 10 cm på en linje fra Listers tuberkel til laterale epikondyl.",
+      "Fascien og septum mellem m. brachioradialis og EDC spaltes, så hele fascien over muskelbugen er spaltet.",
+      "Huden lukkes med Ethilon™ 4-0.", "&HAEMO",
+      "Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=20] ml omkring cikatricen.",
+      "Der pålægges Mepilex®, fluff, soft-band og crepebind.", "&BLOD"
+    ],
+    postop: [
+      "- &SLYNGE", "Elevation af hånden.", "Medgives pjecen \"Gode råd – Efter operation af hånden\".",
+      "Må bruge hånden til almindelige daglige gøremål, f.eks. spisning, skrivning og lignende. Må maksimalt belaste med 5 kg.",
+      "Forbindingen må reduceres til plaster efter 3 døgn.",
+      "Efter 2 uger fjernelse af suturer {hos egen læge|hos sygeplejerske i Ortopædkirurgisk Ambulatorium}.",
+      "Må herefter bruge armen uden restriktioner, inklusive genoptagelse af sport.",
+      "Anbefales Micropore-plaster på cikatricen efter suturfjernelse i op til 3 måneder postoperativt.",
+      "Forventet sygemelding ca. [uger=2] uger."
+    ],
+    medicin: ["Mod smerter: Tablet Panodil 500 mg 2 stk. 4 gange dagligt i op til [dage=7] dage.", "Tablet Ibumetin 200 mg 2 stk. 4 gange dagligt i 2-3 dage."]
+  },
+
+  blank_voksen: {
+    title: "Tom skabelon – voksen",
+    anaest: ["&ANAEST"],
+    beskrivelse: ["&HAEMO", "- Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen.", "&BLOD"],
+    postop: [
+      "- &SLYNGE", "- &PJECE", "- &TOER", "- &BAD", "- &PLASTER", "- &TRAAD", "- &GIPS", "&KONTROL", "- &INFEKTION",
+      "- Sygemelding i alt [uger] uger fra d.d.", "- Bilkørsel tillades [tid] efter operationen.", "- &ENGLEHUD"
+    ],
+    medicin: ["&PAMOL", "&IPREN", "&MORFIN"]
+  },
+
+  blank_barn: {
+    title: "Tom skabelon – barn",
+    anaest: ["&ANAEST"],
+    beskrivelse: [
+      "- Der lægges lokal anæstesi med Marcain® (Bupivacain) m. adrenalin 5 mg/ml + 5 µg/ml i alt [ml=10] ml omkring cikatricen.",
+      "- Der pålægges forbinding med Mepilex Transfer, gaze, Softband og Tensoplast (katteforbinding)."
+    ],
+    postop: [
+      "&BARN_ROLIG", "&TOER", "&BAD", "- &PLASTER",
+      "- {Forbindingen|Gipsen} fjernes i Ortopædkirurgisk Ambulatorium efter [uger] uger i forbindelse med kontrol i ambulatoriet.",
+      "&BARN_HJEM", "- &ENGLEHUD"
+    ],
+    medicin: ["&BARN_MED"]
+  }
+};
+
+/* Menu – fra liste.txt. id = null betyder at skabelonen ikke er lagt ind endnu. */
+const MENU = [
+  ["Generelle skabeloner", [["Tom skabelon – voksen","blank_voksen"],["Tom skabelon – barn","blank_barn"]]],
+  ["Nervekompression", [["Karpaltunnelsyndrom – skopisk","cts_skopisk"],["Karpaltunnelsyndrom – åben","cts_aaben"],["Cubital tunnel syndrom","cubital"],["Pronator teres syndrom","pronator_teres"]]],
+  ["Perifere nerver", [["Neurom resektion","neurom"],["Neurektomi håndled (PIN/AIN)","neurektomi"]]],
+  ["Plexus og nerveflytning", [["Plexus – eksploration og nerveflytning","plexus_expl"],["Accessorius til suprascapularis","acc_supra"],["Triceps til n. axillaris","plexus_triceps_axillaris"],["Dobbelt fascikelflytning","plexus_dobbelt_fascikel"],["Brachialis til AIN","plexus_brachialis_ain"]]],
+  ["Tendinopati", [["Springfinger","springfinger"],["De Quervain","dequervain"]]],
+  ["Fleksorseneskade", [["Fleksorsenesutur","fleksorsutur"],["Hunter I senerekonstruktion","hunter1"],["Hunter II senerekonstruktion","hunter2"]]],
+  ["Ekstensorseneskade og seneflytning", [["Seneflytning EIP–EPL","eip_epl"],["Radialisparese – Boyes","boyes"]]],
+  ["Osteoartrit", [["MAIA tommelrodsledsprotese","maia"],["MCP-artrodese 1. finger","mcp_artrodese"],["DIP-artrodese","artrodese_dip"],["Håndledsartrodese","artrodese_haandled"],["Swanson protese MCP","swanson_mcp"],["Swanson protese PIP (volar)","swanson_pip"],["Swanson protese PIP (dorsal)","swanson_pip_dorsal"],["Weilby artroplastik","weilby"],["Re-Weilby ECRL","re_weilby"],["Eaton-Littler ligamentrekonstruktion","eaton"],["Karpal bossing","carpal_boss"],["Leddistraktion finger","leddistraktion"]]],
+  ["Ligamenter", [["UCL-sutur 1. finger","ucl"],["RCL-sutur","rcl"]]],
+  ["Frakturer", [["Scaphoideumfraktur proksimal pol","scaph_prox"],["Scaphoideumfraktur corpus",null],["Scaphoideum pseudoartrose","scaph_pseudo"],["Distal radiusfraktur – volar plade","drf_volar"],["Korrektionsosteotomi distale radius","korrektionsosteotomi"],["Fjernelse volar plade","volar_fjern"],["Phalanxfraktur – K-tråde","phalanx_k"],["Fjernelse af K-tråde","fjern_ktraade"],["Distal ulnafraktur","ulna_fx"]]],
+  ["Håndledsartroskopi", [["Diagnostisk artroskopi","artroskopi"],["TFCC-sutur","tfcc"]]],
+  ["Karpal instabilitet", [["SL-rekonstruktion ANAFAB","sl_anafab"],["SL-rekonstruktion (FCR-tenodese)","sl_rekon"],["SL-sutur akut","sl_akut"]]],
+  ["Distale radioulnarled", [["Bryan Adams procedure","bryan_adams"],["Ulna resektion","ulna_resektion"],["Ulna forkortning (Acumed)","ulna_fork"],["Ulna forkortning (Newclip)","ulna_fork_newclip"]]],
+  ["Kongenit hånd", [["Opponensplastik","opponens"],["Radial polydaktyli","polydaktyli"],["Kongenit springfinger","springfinger_kong"],["Syndaktyli","syndaktyli"],["Klinodaktyli","klinodaktyli"],["Knogleforlængelse ekstern fiksation","knogleforl"]]],
+  ["Dupuytren", [["Dupuytrens kontraktur","dupuytren"],["Nålefasciotomi",null]]],
+  ["Tumor", [["Ganglion finger","ganglion_finger"],["Ganglion dorsalt håndled","ganglion_dorsal"],["Ganglion volart håndled","ganglion_volar"],["Mukøs cyste","mukos_cyste"],["Enkondrom phalanx","enkondrom"]]],
+  ["Replantation", [["Replantation hånd","replant_haand"],["Replantation finger","replant_finger"]]],
+  ["Amputationer", [["Transmetakarpal amputation","transmetakarpal"],["Femuramputation","femur_amp"]]],
+  ["Hudplastik", [["Z-plastik 1. interstitium","zplastik"],["Arvævskorrektion / lapplastik","arvaev"],["Delhudstransplantat","delhud"]]],
+  ["Øvrige", [["Kronisk kompartmentsyndrom underarm","kompartment"]]]
+];
+
+/* =====================================================================
+   OBJEKTIV – skabeloner til objektive fund (udfyldes senere)
+   ===================================================================== */
+const OBJ_SECTIONS = [
+  ["almen","Almen tilstand"],
+  ["ojne","Øjne"],
+  ["ekstrem","Ekstremiteter"],
+  ["neuro","Neurologisk"],
+  ["parakl","Paraklinisk"]
+];
+
+/* Hjælpere til gentagne linjer */
+const romAP = (lbl, norm) => `${lbl} (norm ${norm}°): aktivt 0-[°]°, passivt 0-[°]°.`;
+const rom1  = (lbl, norm, def) => `${lbl} (norm 0-${norm}°): 0-[°${def ? "=" + def : ""}]°.`;
+const mrc   = (m, def) => `${m}: [0-5${def ? "=" + def : ""}]`;
+const sens  = (n, def) => `${n}: [1-10${def ? "=" + def : ""}]`;
+const posneg = lbl => `${lbl}: {positiv|*negativ}.`;
+
+const OBJ_HAAND_ROM = [
+  romAP("Dorsalfleksion", "0-80"), romAP("Volarfleksion", "0-80"),
+  romAP("Pronation", "0-90"), romAP("Supination", "0-90"),
+  romAP("Radialdeviation", "0-30"), romAP("Ulnardeviation", "0-40")
+];
+/* Skematiske figurer, der vises i editoren (kommer ikke med i teksten).
+   Bruges via  figur: { <afsnit>: "NØGLE" }  på en skabelon. */
+/* Sideoptagelse, dorsalt til venstre og volart til højre. Knoglerne er halvgennemsigtige,
+   så overlap ses som på et røntgenbillede. Lunatum er tegnet ud fra brugerens skitse. */
+const FIG_RADIUS  = `<path class="bone b-rad" d="M80 340 L86 292 C90 279 104 271 120 273 C134 275 146 275 160 273 C178 271 196 275 204 289 L210 340 Z"/>`;
+const FIG_LUNATUM = `<path class="bone" transform="translate(0 45)" d="M100 155 C100 200 120 218 140 218 C160 218 180 200 180 155 C172 152 165 156 162 165 C155 182 125 182 118 165 C115 156 108 152 100 155 Z"/>`;
+const FIG_CAPITATUM_FORM = `<path class="bone" d="M116 205 C112 181 122 163 124 145 L122 91 C122 72 158 72 158 91 L156 145 C158 163 168 181 164 205 C158 231 122 231 116 205 Z"/>`;
+// Scaphoideum: "bønne" med to volare konveksiteter, lagt ~47° i forhold til lunatums akse
+const FIG_SCAPHOIDEUM = cls => `<path class="bone ${cls||""}" transform="translate(185 190) rotate(47)" d="M0 -62 C22 -62 31 -42 27 -24 C24 -9 23 9 27 24 C31 44 20 62 0 62 C-24 62 -30 40 -24 18 C-20 6 -20 -6 -24 -18 C-30 -42 -22 -62 0 -62 Z"/>`;
+const FIG_LUN_AKSE = `
+  <line class="ax-l dash" x1="84" y1="200" x2="196" y2="200"/>
+  <line class="ax-l" x1="140" y1="150" x2="140" y2="326"/>
+  <path class="ax-l" fill="none" d="M140 190 H150 V200"/>
+  <circle class="ax-l-dot" cx="104" cy="200" r="3"/><circle class="ax-l-dot" cx="176" cy="200" r="3"/>`;
+const FIG_RETNING = `<text class="lbl" x="6" y="16">dorsalt</text><text class="lbl" x="294" y="16" text-anchor="end">volart</text>`;
+const FIGURES = {
+  SL_CL: `
+<div class="figs">
+  <figure>
+    <svg viewBox="0 0 300 340" role="img" aria-label="Udmåling af SL-vinkel på sideoptagelse">
+      ${FIG_RETNING}
+      ${FIG_RADIUS}
+      ${FIG_LUNATUM}
+      <g class="faint">${FIG_CAPITATUM_FORM}</g>
+      ${FIG_SCAPHOIDEUM()}
+      ${FIG_LUN_AKSE}
+      <line class="ax-s" x1="112.7" y1="295.8" x2="277.2" y2="142.3"/>
+      <path class="arc" d="M140 304.3 A34 34 0 0 1 115.1 293.5"/>
+      <text class="ang" x="88" y="322">SL</text>
+      <text class="lbl" x="116" y="104" text-anchor="end">capitatum</text>
+      <text class="lbl" x="226" y="112">scaphoideum</text>
+      <text class="lbl" x="96" y="240" text-anchor="end">lunatum</text>
+      <text class="lbl" x="196" y="330">radius</text>
+      <text class="lbl l" x="134" y="170" text-anchor="end">lunatums akse</text>
+      <text class="lbl s" x="296" y="236" text-anchor="end">tangent til volare</text>
+      <text class="lbl s" x="296" y="248" text-anchor="end">konveksiteter</text>
+    </svg>
+    <figcaption><b>SL-vinkel</b> – vinklen mellem lunatums akse (vinkelret på linjen gennem lunatums to horn) og scaphoideums akse (tangent til de to volare konveksiteter). Normalt ca. 30-60°; større vinkel tyder på DISI, mindre på VISI.</figcaption>
+  </figure>
+  <figure>
+    <svg viewBox="0 0 300 340" role="img" aria-label="Udmåling af CL-vinkel på sideoptagelse">
+      ${FIG_RETNING}
+      ${FIG_RADIUS}
+      ${FIG_LUNATUM}
+      <g class="faint">${FIG_SCAPHOIDEUM()}</g>
+      <g transform="rotate(-15 140 205)">
+        ${FIG_CAPITATUM_FORM}
+        <line class="ax-c" x1="140" y1="40" x2="140" y2="325"/>
+        <circle class="ax-c-dot" cx="140" cy="205" r="3"/><circle class="ax-c-dot" cx="140" cy="115" r="3"/>
+      </g>
+      ${FIG_LUN_AKSE}
+      <path class="arc" d="M140 295 A90 90 0 0 0 163.3 291.9"/>
+      <text class="ang" x="172" y="306">CL</text>
+      <text class="lbl" x="170" y="100">capitatum</text>
+      <text class="lbl" x="96" y="240" text-anchor="end">lunatum</text>
+      <text class="lbl" x="196" y="330">radius</text>
+      <text class="lbl l" x="146" y="166">lunatums akse</text>
+      <text class="lbl c" x="40" y="40">capitatums akse</text>
+    </svg>
+    <figcaption><b>CL-vinkel</b> – vinklen mellem lunatums akse og capitatums akse (linjen gennem midten af caput og corpus capitati). Normalt under ca. 30°.</figcaption>
+  </figure>
+</div>`
+};
+
+/* Bevægelighed med pile: aktiv start/slut styrer passiv start/slut (ikke omvendt) */
+const romPil = (lbl, fra, til) =>
+  `${lbl}: aktivt [±a0=${fra}]-[±a1=${til}]°, passivt [±p0<a0=${fra}]-[±p1<a1=${til}]°.`;
+const OBJ_HAAND_ROM_PIL = [
+  romPil("Dorsalfleksion", 0, 80), romPil("Volarfleksion", 0, 80),
+  romPil("Pronation", 0, 90), romPil("Supination", 0, 90),
+  romPil("Radialdeviation", 0, 30), romPil("Ulnardeviation", 0, 40)
+];
+const OBJ_HORNER = [
+  "(*) Ingen tegn på Horners syndrom.",
+  "( ) Miose og ptose på {@side:højre|venstre} øje – Horners syndrom."
+];
+const OBJ_PLEXUS_PARAKL = [
+  "- ENG og EMG fra den [dato] viser: [fund]",
+  "- MR af columna cervicalis fra den [dato] viser: [fund]",
+  "- MR af plexus brachialis fra den [dato] viser: [fund]"
+];
+
+const OBJ_OPS = {
+  obj_cts: {
+    title: "Karpaltunnelsyndrom",
+    almen: ["Ikke akut eller kronisk medtaget."],
+    ekstrem: [
+      "{@side:Højre|Venstre} hånd: Ingen atrofi, ingen hævelse eller tumor.",
+      "Bevæger aktivt:",
+      rom1("Dorsalfleksion", 80, 80), rom1("Volarfleksion", 80, 80),
+      rom1("Radialdeviation", 30, 30), rom1("Ulnardeviation", 40, 40)
+    ],
+    neuro: [
+      "{@side:Højre|Venstre} hånd:",
+      "«Sensibilitet» Sensibilitet ved berøring (1-10, norm 10):",
+      sens("N. medianus, volart 1. finger"), sens("N. ulnaris, volart 5. finger", 10), sens("N. radialis, dorsalt 2. metakarp", 10),
+      "«Motorisk» Motorisk (MRC 1-5, norm 5):",
+      mrc("N. medianus, m. opponens pollicis"), mrc("N. medianus, lumbrical 2. finger"),
+      mrc("N. ulnaris, m. abductor digiti minimi", 5), mrc("N. ulnaris, 1. dorsale interosseus", 5), mrc("N. ulnaris, FDP V", 5),
+      "«Tinel» Tinels tegn:",
+      "Karpalligamentet: {*positiv|negativ}.", posneg("Guyons kanal"), posneg("Sulcus n. ulnaris"),
+      "--",
+      "(*) Phalens test positiv efter [sek] sekunder.", "( ) Phalens test negativ."
+    ],
+    parakl: ["Nerveledningsundersøgelse fra den [dato] viser forlænget sensorisk ledningshastighed af n. medianus over karpalligamentet."]
+  },
+
+  obj_haandled: {
+    title: "Håndled",
+    ekstrem: [
+      "{@side:Højre|Venstre} hånd:", "Bevægelighed:", ...OBJ_HAAND_ROM_PIL,
+      // Kun bevægeligheden er valgt fra starten – resten slås til efter behov
+      "- «Ulnart» Håndleddet ulnart:",
+      "- {Ømhed|Ingen ømhed} over ECU.", "- {Ømhed|Ingen ømhed} i fovea volart for ECU.",
+      "- Ulnar ballottement-test med håndleddet i neutral: {positiv|*negativ}; fuld supination: {positiv|*negativ}; fuld pronation: {positiv|*negativ}.",
+      "- Waiters test: {positiv|*negativ}.",
+      "- «Dorsalt» Håndleddet dorsalt centralt:",
+      "- {Ganglion|Fornemmelse af hævelse|Ingen hævelse} over SL-ligamentet.",
+      "- {Ømhed|Ingen ømhed} over SL-ligamentet.",
+      "- «Radialt» Håndleddet radialt:",
+      "- {Diffus ømhed|Ingen ømhed} i tabatièren.", "- Watsons test {positiv|*negativ}, {ømhed|*ingen ømhed} ved udførsel."
+    ],
+    figur: { parakl: "SL_CL" },
+    parakl: ["- Røntgen af {@side:højre|venstre} håndled: SL-vinkel udmålt til [°]° (norm 30-60°); CL-vinkel udmålt til [°]° (norm < 30°)."]
+  },
+
+  obj_karpal: {
+    title: "Karpal instabilitet",
+    parakl: [
+      "Røntgen af {@side:højre|venstre} håndled fra den [dato] viser:",
+      "Normale ossøse og artikulære forhold.",
+      "SL-vinklen opmålt til [°]°."
+    ]
+  },
+
+  obj_skulder: {
+    title: "Skulder",
+    ekstrem: [
+      "{@side:Højre|Venstre} skulder:",
+      "Inspektion: {Ingen sår eller cikatricer|Sår|Cikatrice efter deltopektoral adgang}.",
+      "--", "(*) Ingen atrofi.", "( ) Atrofi af [muskler=m. deltoideus, m. supraspinatus, m. infraspinatus, m. pectoralis, m. latissimus].", "--",
+      "Clavicula {upåfaldende|med følger efter fraktur}.",
+      "Scapula {symmetrisk|med prominent inferior kant|forskudt medialt|forskudt lateralt|roteret nedad|roteret opad}.",
+      "Bevægelighed:",
+      "Fremad-opad (norm 0-180°): [°]°.", "Udad-opad (norm 0-180°): [°]°.", "Bagud (norm 0-40°): [°]°.",
+      "Udaddrejning (norm 0-60°): [°]° (med vandret underarm).", "Indaddrejning (norm 0-90°): [°]° (med vandret underarm).",
+      "Kraft (MRC 0-5):",
+      mrc("M. deltoideus"), mrc("M. supraspinatus"), mrc("M. infraspinatus"), mrc("M. pectoralis"), mrc("M. latissimus")
+    ]
+  },
+
+  obj_plexus: {
+    title: "Plexus brachialis – voksen",
+    ojne: [...OBJ_HORNER],
+    ekstrem: [
+      "«Skulder» {@side:Højre|Venstre} skulder:",
+      "Inspektion: {Ingen sår eller cikatricer|Sår|Cikatrice efter deltopektoral adgang}.",
+      "--", "(*) Ingen atrofi.", "( ) Atrofi af [muskler=m. deltoideus, m. supraspinatus, m. infraspinatus, m. pectoralis, m. latissimus].", "--",
+      "Clavicula {upåfaldende|med følger efter fraktur}.",
+      "Scapula {symmetrisk|med prominent inferior kant|forskudt medialt|forskudt lateralt|roteret nedad|roteret opad}.",
+      "Bevægelighed:",
+      romAP("Fremad-opad", "0-180"), romAP("Udad-opad", "0-180"), romAP("Bagud", "0-40"),
+      romAP("Udaddrejning (med vandret underarm)", "0-60"), romAP("Indaddrejning (med vandret underarm)", "0-90"),
+      "«Albue» {@side:Højre|Venstre} albue:",
+      "{Ingen atrofi|Atrofi} af underarmen.",
+      "--", "(*) Ingen ømhed over epikondylerne.",
+      "( ) Ømhed over {laterale|mediale} epikondyl, som forværres ved samtidig {ekstension|fleksion} af håndleddet.", "--",
+      romAP("Ekstension/fleksion", "0-140"), romAP("Supination", "0-90"), romAP("Pronation", "0-90"),
+      "«Hånd» {@side:Højre|Venstre} hånd:", ...OBJ_HAAND_ROM
+    ],
+    neuro: [
+      "«Kraft» Kraft (MRC 0-5):",
+      "Skulder:", mrc("M. deltoideus"), mrc("M. infraspinatus"),
+      "Arm:", mrc("M. biceps/brachialis"), mrc("M. brachioradialis"), mrc("M. triceps"),
+      "Hånd:", mrc("M. flexor carpi radialis"), mrc("M. extensor indicis"), mrc("M. abductor pollicis brevis"), mrc("Mm. interossei dorsales"),
+      "«Sensibilitet» Sensibilitet (1-10, norm 10):",
+      "Arm:", sens("N. axillaris, skulderens yderside"), sens("N. cutaneus brachii medialis, overarmens inderside"),
+      sens("N. cutaneus antebrachii medialis, underarmens inderside"), sens("N. cutaneus antebrachii lateralis, underarmens yderside"),
+      "Hånd:", sens("N. medianus, volart 1. finger"), sens("N. ulnaris, volart 5. finger"), sens("N. radialis, dorsalt 2. metakarp"),
+      "«Tinel» Tinels tegn:",
+      posneg("Supraklavikulært"), posneg("Infraklavikulært"), posneg("Karpalligamentet"), posneg("Guyons kanal"), posneg("Sulcus n. ulnaris"),
+      "«Tests»", posneg("Roos' test"), posneg("Adsons test")
+    ],
+    parakl: [...OBJ_PLEXUS_PARAKL]
+  },
+
+  obj_plexus_barn: {
+    title: "Plexus brachialis – barn",
+    ojne: [...OBJ_HORNER],
+    ekstrem: [
+      "{@side:Højre|Venstre} OE:",
+      "«AMS» AMS (Active Movement Scale) – uden tyngde: ingen kontraktion 0; kontraktion, ingen bevægelse 1; ROM < ½ 2; ROM > ½ 3; fuld ROM 4. Mod tyngde: ROM < ½ 5; ROM > ½ 6; fuld ROM 7.",
+      "Skulder fleksion: [0-7]", "Skulder abduktion: [0-7]", "Skulder adduktion: [0-7]",
+      "Skulder indadrotation: [0-7]", "Skulder udadrotation: [0-7]",
+      "*Albue fleksion: [0-7]", "*Albue ekstension: [0-7]", "Pronation: [0-7]", "Supination: [0-7]",
+      "Håndled fleksion: [0-7]", "*Håndled ekstension: [0-7]",
+      "Fingre fleksion: [0-7]", "*Fingre ekstension: [0-7]", "Tommel fleksion: [0-7]", "*Tommel ekstension: [0-7]",
+      "«Mallet» Mallet score (1 ingen – 5 normal):",
+      "Aktiv abduktion: [1-5]", "Udadrotation: [1-5]", "Hånd til nakke: [1-5]", "Hånd til ryg: [1-5]", "Hånd til mund: [1-5]",
+      "Samlet score (0-25): [sum]"
+    ],
+    parakl: [...OBJ_PLEXUS_PARAKL]
+  },
+
+  obj_lumbo: {
+    title: "Plexus lumbosacralis",
+    ekstrem: [
+      "«Hofte» {@side:Højre|Venstre} hofte:",
+      "Ekstension/fleksion (normalt 10/130): aktivt [°]/[°]°, passivt [°]/[°]°.",
+      romAP("Abduktion", "0-45"), romAP("Adduktion", "0-30"), romAP("Udadrotation", "0-45"), romAP("Indadrotation", "0-40"),
+      "«Knæ» {@side:Højre|Venstre} knæ:",
+      "Ekstension/fleksion (normalt 0/140): aktivt [°]/[°]°, passivt [°]/[°]°."
+    ],
+    neuro: [
+      "«Kraft» Kraft (MRC 0-5):",
+      "N. femoralis:", mrc("M. iliopsoas"), mrc("M. sartorius"), mrc("M. quadriceps"),
+      "N. obturatorius:", mrc("M. adductor magnus"),
+      "«Sensibilitet» Sensibilitet (1-10, norm 10):",
+      sens("N. cutaneus femoris lateralis"), sens("N. cutaneus femoris intermedius"), sens("N. cutaneus femoris medialis"), sens("N. saphenus"),
+      "- Tinels tegn: [fund]"
+    ],
+    parakl: [
+      "- ENG og EMG fra den [dato] viser: [fund]",
+      "- MR af columna lumbalis fra den [dato] viser: [fund]",
+      "- MR af plexus lumbosacralis fra den [dato] viser: [fund]"
+    ]
+  }
+};
+
+const OBJ_MENU = [
+  ["Hånd og håndled", [["Karpaltunnelsyndrom","obj_cts"],["Håndled","obj_haandled"],["Karpal instabilitet","obj_karpal"]]],
+  ["Skulder", [["Skulder","obj_skulder"]]],
+  ["Plexus", [["Plexus brachialis – voksen","obj_plexus"],["Plexus brachialis – barn","obj_plexus_barn"],["Plexus lumbosacralis","obj_lumbo"]]]
+];
+
+/* =====================================================================
+   GENOPTRÆNINGSPLANER (udfyldes senere)
+   ===================================================================== */
+const GEN_SECTIONS = [];
+const GEN_OPS = {};
+const GEN_MENU = [];
+
+/* Modulerne i topbjælken. id'er skal være unikke på tværs af moduler. */
+const MODULES = {
+  op:  { title: "Operationsnotater",   search: "Søg operation…", item: "en operation",  sections: SECTIONS,     ops: OPS,     menu: MENU,     optional: ["implantater"], def: "cts_aaben" },
+  obj: { title: "Objektiv",            search: "Søg…",           item: "en skabelon",   sections: OBJ_SECTIONS, ops: OBJ_OPS, menu: OBJ_MENU, optional: ["almen","ojne","ekstrem","neuro","parakl"], def: "obj_cts" },
+  gen: { title: "Genoptræningsplaner", search: "Søg…",           item: "en plan",       sections: GEN_SECTIONS, ops: GEN_OPS, menu: GEN_MENU, optional: [] }
+};
+let MOD = "op";
+const M = () => MODULES[MOD];
+function modOf(id){ return Object.values(MODULES).find(m => m.ops[id]); }
+
+/* ---------------- Parser ---------------- */
+const TOKEN = /\{@(\w+)(?::([^}]*))?\}|\{([^}]*)\}|\[([^\]]+)\]/g;
+
+function expand(lines){
+  const out = [];
+  for (const raw of lines || []){
+    const neg = raw.startsWith("- &");
+    const key = neg ? raw.slice(3) : (raw.startsWith("&") ? raw.slice(1) : null);
+    if (key && SHARED[key]){
+      for (const l of SHARED[key]) out.push(neg && !l.startsWith("- ") && !l.startsWith("(") ? "- " + l : l);
+    } else out.push(raw);
+  }
+  return out;
+}
+
+function parseLine(str){
+  let kind = "on";
+  if (str === "--") return {kind:"sep", parts:[]};
+  if (str.startsWith("- ")) { kind = "off"; str = str.slice(2); }
+  else if (str.startsWith("(*) ")) { kind = "radioOn"; str = str.slice(4); }
+  else if (str.startsWith("( ) ")) { kind = "radio"; str = str.slice(4); }
+  let tag = null, label = null;
+  if (str.startsWith("#")) { const sp = str.indexOf(" "); tag = str.slice(1, sp); str = str.slice(sp + 1); }
+  // «Etiket» vises kun i editoren, ikke i den færdige tekst
+  if (str.startsWith("«")) { const e = str.indexOf("»"); label = str.slice(1, e); str = str.slice(e + 1).trimStart(); }
+  const parts = []; let last = 0, m;
+  TOKEN.lastIndex = 0;
+  while ((m = TOKEN.exec(str))){
+    if (m.index > last) parts.push({t:"text", v:str.slice(last, m.index)});
+    if (m[1]) parts.push({t:"link", v:m[1], opts:(m[2]||"").split("|")});
+    else if (m[3] !== undefined){
+      let def = 0;
+      const opts = m[3].split("|").map((o,i)=>{ if (o.startsWith("*")) { def=i; return o.slice(1);} return o; });
+      parts.push({t:"choice", opts, def});
+    } else {
+      const [label, dv] = m[4].split("=");
+      // [±navn=80] = gradfelt med pile (±5). [±navn<kilde=80] følger feltet "kilde" i samme linje.
+      const sm = label.match(/^±(\w+)(?:<(\w+))?$/);
+      if (sm) parts.push({t:"input", label:"°", def: dv ?? "", step:5, key:sm[1], follow:sm[2] || null});
+      else parts.push({t:"input", label, def: dv ?? ""});
+    }
+    last = TOKEN.lastIndex;
+  }
+  if (last < str.length) parts.push({t:"text", v:str.slice(last)});
+  return {kind, parts, tag, label};
+}
+
+/* Byg en operations struktur + start-tilstand */
+const compiled = {};
+function compile(id){
+  if (compiled[id]) return compiled[id];
+  const mod = modOf(id), op = mod.ops[id];
+  const secs = mod.sections.filter(([key]) => !mod.optional.includes(key) || op[key]).map(([key,label])=>{
+    const src = key === "konklusion" ? [...(op.konklusion||[]), ...(op.postop||[])] : op[key];
+    const lines = expand(src).map(parseLine);
+    let g = 0;
+    lines.forEach(l=>{ if (l.kind==="sep") g++; l.group = g; });
+    return {key, label, lines};
+  });
+  return compiled[id] = {id, title: op.title, secs};
+}
+function freshState(c){
+  const s = {};
+  for (const sec of c.secs){
+    s[sec.key] = {
+      free: "",
+      lines: sec.lines.map(l => ({
+        on: l.kind==="on" || l.kind==="radioOn",
+        vals: l.parts.map(p => p.t==="choice" ? p.def : p.t==="input" ? p.def : null)
+      }))
+    };
+  }
+  return s;
+}
+
+/* ---------------- Tilstand ---------------- */
+const G = { side: null, fingers: new Set(), defekt: {} };  // defekt: {4: {mcp:"",pip:"",dip:""}}
+const JOINTS = [["mcp","MCP"],["pip","PIP"],["dip","DIP"]];
+function defektFor(n){ return G.defekt[n] || (G.defekt[n] = {mcp:"",pip:"",dip:""}); }
+const STATE = {};
+let current = null;
+
+const HOLE = "___";
+function fingerText(){
+  const f = [...G.fingers].sort().map(n => n + ".");
+  if (!f.length) return null;
+  return f.length === 1 ? f[0] : f.slice(0,-1).join(", ") + " og " + f.at(-1);
+}
+function linkValue(p){
+  if (p.v === "side") return G.side === null ? null : (p.opts[G.side] ?? null);
+  if (p.v === "finger") return fingerText();
+  if (p.v === "defekt"){
+    const f = [...G.fingers].sort();
+    if (!f.length) return null;
+    const v = x => (x || "").trim() || HOLE;
+    return f.map(n => { const d = defektFor(n);
+      return `Ekstensionsdefekt af ${n}. finger: MCP-leddet ${v(d.mcp)}°, PIP-leddet ${v(d.pip)}° og DIP-leddet ${v(d.dip)}°.`;
+    }).join("\n");
+  }
+  return null;
+}
+
+/* Regel: vælges IC-blok under Anæstesitype, slås slynge-linjen til.
+   Fravælges IC-blok igen, går linjen tilbage til hvad den var. */
+function applyRules(){
+  const c = compile(current), st = STATE[current];
+  const an = c.secs.find(s => s.key === "anaest");
+  const ic = !!an && an.lines.some((l,i) => st.anaest.lines[i].on && l.parts.some(p => p.t==="text" && p.v.includes("IC-blok")));
+  for (const sec of c.secs) sec.lines.forEach((l,i)=>{
+    if (l.tag !== "slynge") return;
+    const ls = st[sec.key].lines[i];
+    if (ic && !ls.on){ ls.on = true; ls.forced = true; }
+    else if (!ic && ls.forced){ ls.on = false; ls.forced = false; }
+  });
+}
+function lineText(line, ls){
+  return line.parts.map((p,i)=>{
+    if (p.t==="text") return p.v;
+    if (p.t==="choice") return p.opts[ls.vals[i]];
+    if (p.t==="input") return (ls.vals[i] || "").trim() || HOLE;
+    if (p.t==="link") return linkValue(p) ?? HOLE;
+  }).join("");
+}
+
+/* ---------------- Rendering: menu ---------------- */
+const $ = s => document.querySelector(s);
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function renderMenu(){
+  const q = $("#search").value.trim().toLowerCase();
+  let html = "";
+  if (!M().menu.length){ $("#oplist").innerHTML = `<div class="cat">Ingen skabeloner endnu</div>`; return; }
+  for (const [cat, items] of M().menu){
+    const hits = items.filter(([n]) => !q || n.toLowerCase().includes(q) || cat.toLowerCase().includes(q));
+    if (!hits.length) continue;
+    html += `<div class="cat">${esc(cat)}</div>`;
+    for (const [name, id] of hits){
+      const cls = id ? (id===current ? "op active" : "op") : "op missing";
+      html += `<button class="${cls}" ${id ? `data-op="${id}"` : `disabled title="Skabelonen er ikke lagt ind endnu"`}>${esc(name)}</button>`;
+    }
+  }
+  $("#oplist").innerHTML = html || `<div class="cat">Ingen resultater</div>`;
+}
+
+/* ---------------- Rendering: editor ---------------- */
+function usesLink(c, name){
+  const names = name === "finger" ? ["finger","defekt"] : [name];
+  return c.secs.some(s => s.lines.some(l => l.parts.some(p => p.t==="link" && names.includes(p.v))));
+}
+
+function renderEditor(){
+  const ed = $("#editor");
+  if (!current){
+    ed.innerHTML = M().menu.length
+      ? `<div class="empty">Vælg ${M().item} i listen til venstre.</div>`
+      : `<div class="empty">Der er endnu ingen skabeloner under ${esc(M().title)}.</div>`;
+    return;
+  }
+  applyRules();
+  const c = compile(current), st = STATE[current];
+  let h = `<h2>${esc(c.title)}</h2><p class="sub">Slå sætninger til og fra, vælg varianter og udfyld felterne. Teksten til højre opdateres løbende.</p>`;
+
+  const needSide = usesLink(c,"side"), needFinger = usesLink(c,"finger");
+  if (needSide || needFinger){
+    h += `<div class="globals">`;
+    if (needSide) h += `<div><span class="lbl">Side</span><span class="seg">${["Højre","Venstre"].map((t,i)=>`<button data-g="side" data-v="${i}" class="${G.side===i?"on":""}">${t}</button>`).join("")}</span></div>`;
+    if (needFinger) h += `<div><span class="lbl">Finger</span><span class="seg">${[1,2,3,4,5].map(n=>`<button data-g="finger" data-v="${n}" class="${G.fingers.has(n)?"on":""}">${n}.</button>`).join("")}</span></div>`;
+    h += `</div>`;
+  }
+
+  c.secs.forEach(sec=>{
+    const ss = st[sec.key];
+    h += `<div class="sec"><h3>${esc(sec.label)}</h3>`;
+    sec.lines.forEach((line, li)=>{
+      if (line.kind==="sep"){ h += `<div class="gap"></div>`; return; }
+      const ls = ss.lines[li];
+      const radio = line.kind.startsWith("radio");
+      const ctl = radio
+        ? `<input type="radio" name="${sec.key}-g${line.group}" ${ls.on?"checked":""} data-toggle>`
+        : `<input type="checkbox" ${ls.on?"checked":""} data-toggle>`;
+      const body = line.parts.map((p,pi)=>{
+        if (p.t==="text") return esc(p.v);
+        if (p.t==="choice") return `<span class="seg">${p.opts.map((o,oi)=>`<button data-pi="${pi}" data-oi="${oi}" class="${ls.vals[pi]===oi?"on":""}">${esc(o)||"—"}</button>`).join("")}</span>`;
+        if (p.t==="input" && p.step) return `<span class="stp"><button data-step="-${p.step}" data-pi="${pi}" title="−${p.step}°">▼</button><input class="fld" data-pi="${pi}" value="${esc(ls.vals[pi])}" placeholder="°" style="width:${fldWidth(ls.vals[pi]||"°")}"><button data-step="${p.step}" data-pi="${pi}" title="+${p.step}°">▲</button></span>`;
+        if (p.t==="input") return `<input class="fld" data-pi="${pi}" value="${esc(ls.vals[pi])}" placeholder="${esc(p.label)}" style="width:${fldWidth(ls.vals[pi]||p.label)}">`;
+        if (p.t==="link" && p.v==="defekt"){
+          const f = [...G.fingers].sort();
+          if (!f.length) return `<span class="link need">Ekstensionsdefekt – vælg finger øverst</span>`;
+          return f.map(n => { const d = defektFor(n);
+            return `<div class="defekt"><b>${n}. finger:</b> ` + JOINTS.map(([j,lab]) =>
+              `${lab} <input class="fld def" data-f="${n}" data-j="${j}" value="${esc(d[j])}" placeholder="°" style="width:${fldWidth(d[j]||"°")}">°`).join(" ") + `</div>`;
+          }).join("");
+        }
+        if (p.t==="link"){ const v = linkValue(p); return `<span class="link ${v?"":"need"}" title="Styres af valget øverst">${esc(v ?? (p.v==="side" ? "vælg side" : "vælg finger"))}</span>`; }
+      }).join("");
+      const lab = line.label ? `<span class="lab">${esc(line.label)}</span> ` : "";
+      h += `<div class="row ${ls.on?"":"off"}" data-sec="${sec.key}" data-li="${li}">${ctl}<div class="txt">${lab}${body}</div></div>`;
+    });
+    const figKey = (modOf(current).ops[current].figur || {})[sec.key];
+    if (figKey && FIGURES[figKey]){
+      const fk = current + ":" + sec.key;
+      h += `<details class="fig" data-fig="${fk}" ${FIG_OPEN.has(fk) ? "open" : ""}><summary>Vis udmåling af SL- og CL-vinkel</summary>${FIGURES[figKey]}</details>`;
+    }
+    h += `<textarea class="free" data-free="${sec.key}" rows="1" placeholder="Tilføj egen tekst…">${esc(ss.free)}</textarea></div>`;
+  });
+  ed.innerHTML = h;
+}
+
+/* ---------------- Rendering: forhåndsvisning ---------------- */
+/* Hvordan sætninger adskilles ved kopiering:
+   "br"    = linjeskift (kopieres som HTML med <br>, så EPJ ikke laver nye afsnit)
+   "space" = alt i samme afsnit, adskilt af mellemrum */
+let SEP = "br";
+try { SEP = localStorage.getItem("opnotat.sep") || "br"; } catch(e){}
+
+function sectionParts(sec, ss){
+  const parts = [];
+  sec.lines.forEach((line, li)=>{
+    if (line.kind==="sep") return;
+    const ls = ss.lines[li];
+    if (ls.on) parts.push(...lineText(line, ls).split("\n"));
+  });
+  if (ss.free.trim()) parts.push(...ss.free.trim().split(/\r?\n/));
+  return parts.filter(p => p.trim());
+}
+function sectionText(sec, ss){
+  return sectionParts(sec, ss).join(SEP === "space" ? " " : "\n");
+}
+function sectionHTML(sec, ss){
+  return sectionParts(sec, ss).map(esc).join(SEP === "space" ? " " : "<br>");
+}
+function filledSections(){
+  const c = compile(current), st = STATE[current];
+  return c.secs.filter(sec => sectionParts(sec, st[sec.key]).length);
+}
+function fullText(){
+  if (!current) return "";
+  const st = STATE[current];
+  return filledSections().map(sec => sec.label + "\n" + sectionText(sec, st[sec.key])).join("\n\n");
+}
+function fullHTML(){
+  const st = STATE[current];
+  return filledSections().map(sec => esc(sec.label) + "<br>" + sectionHTML(sec, st[sec.key])).join("<br><br>");
+}
+function renderPreview(){
+  const out = $("#out"), warn = $("#warn");
+  if (!current){ out.innerHTML = ""; warn.innerHTML = ""; return; }
+  const c = compile(current), st = STATE[current];
+  let h = "", holes = 0;
+  c.secs.forEach(sec=>{
+    const t = sectionText(sec, st[sec.key]);
+    if (!t) return;
+    holes += t.split(HOLE).length - 1;
+    h += `<div class="osec"><div class="h"><span>${esc(sec.label)}</span><button class="btn" data-copy="${sec.key}">Kopiér</button></div><pre>${esc(t).split(HOLE).join(`<span class="hole">${HOLE}</span>`)}</pre></div>`;
+  });
+  out.innerHTML = h;
+  warn.innerHTML = holes ? `<div class="warnbar">${holes} felt${holes>1?"er":""} mangler at blive udfyldt (markeret med ${HOLE}).</div>` : "";
+}
+
+/* ---------------- Hændelser ---------------- */
+function select(id){
+  current = id;
+  if (!STATE[id]) STATE[id] = freshState(compile(id));
+  try { localStorage.setItem("opnotat.last." + MOD, id); } catch(e){}
+  renderMenu(); renderEditor(); renderPreview();
+  $("#editor").scrollTop = 0;
+}
+
+$("#oplist").addEventListener("click", e=>{
+  const b = e.target.closest("[data-op]"); if (b) select(b.dataset.op);
+});
+$("#search").addEventListener("input", renderMenu);
+
+$("#editor").addEventListener("click", e=>{
+  const g = e.target.closest("[data-g]");
+  if (g){
+    const v = +g.dataset.v;
+    if (g.dataset.g==="side") G.side = G.side===v ? null : v;
+    else G.fingers.has(v) ? G.fingers.delete(v) : G.fingers.add(v);
+    renderEditor(); renderPreview(); return;
+  }
+  const row = e.target.closest(".row"); if (!row) return;
+  const ss = STATE[current][row.dataset.sec], li = +row.dataset.li, ls = ss.lines[li];
+  const sec = compile(current).secs.find(s=>s.key===row.dataset.sec), line = sec.lines[li];
+
+  const stp = e.target.closest("button[data-step]");
+  if (stp){
+    const pi = +stp.dataset.pi, p = line.parts[pi];
+    const cur = parseInt(ls.vals[pi], 10);
+    const base = isNaN(cur) ? (parseInt(p.def, 10) || 0) : cur;
+    ls.vals[pi] = String(base + +stp.dataset.step);
+    propagate(line, ls, pi);
+    if (!ls.on) setOn(sec, ss, li, true);
+    renderEditor(); renderPreview(); return;
+  }
+  const opt = e.target.closest("button[data-oi]");
+  if (opt){
+    ls.vals[+opt.dataset.pi] = +opt.dataset.oi;
+    if (!ls.on) setOn(sec, ss, li, true);
+    renderEditor(); renderPreview(); return;
+  }
+  if (e.target.matches("input.fld")) return;
+  // klik på række eller afkrydsning slår til/fra
+  const radio = line.kind.startsWith("radio");
+  setOn(sec, ss, li, radio ? true : !ls.on);
+  renderEditor(); renderPreview();
+});
+function setOn(sec, ss, li, on){
+  const line = sec.lines[li];
+  if (line.kind.startsWith("radio") && on){
+    sec.lines.forEach((l,i)=>{ if (l.kind.startsWith("radio") && l.group===line.group) ss.lines[i].on = false; });
+  }
+  ss.lines[li].on = on;
+}
+/* Husk hvilke figurer der er foldet ud, når editoren tegnes igen */
+const FIG_OPEN = new Set();
+$("#editor").addEventListener("toggle", e=>{
+  const d = e.target; if (!d.matches || !d.matches("details[data-fig]")) return;
+  d.open ? FIG_OPEN.add(d.dataset.fig) : FIG_OPEN.delete(d.dataset.fig);
+}, true);
+
+/* Kopierer værdien fra felt pi til alle felter i linjen, der følger det (aktiv → passiv). */
+function propagate(line, ls, pi){
+  const key = line.parts[pi].key, changed = [];
+  if (!key) return changed;
+  line.parts.forEach((q, qi) => { if (q.follow === key){ ls.vals[qi] = ls.vals[pi]; changed.push(qi); } });
+  return changed;
+}
+function fldWidth(s){ return Math.max(4, String(s).length + 2) + "ch"; }
+$("#editor").addEventListener("input", e=>{
+  if (e.target.matches("input.def")){
+    defektFor(e.target.dataset.f)[e.target.dataset.j] = e.target.value;
+    e.target.style.width = fldWidth(e.target.value || "°");
+    renderPreview();
+  } else if (e.target.matches("input.fld")){
+    const row = e.target.closest(".row");
+    const ls = STATE[current][row.dataset.sec].lines[+row.dataset.li];
+    ls.vals[+e.target.dataset.pi] = e.target.value;
+    e.target.style.width = fldWidth(e.target.value || e.target.placeholder);
+    // aktiv → passiv: opdatér følgende felter i samme linje uden at gentegne
+    const ln = compile(current).secs.find(s => s.key === row.dataset.sec).lines[+row.dataset.li];
+    propagate(ln, ls, +e.target.dataset.pi).forEach(fi => {
+      const f = row.querySelector(`input.fld[data-pi="${fi}"]`);
+      if (f){ f.value = ls.vals[fi]; f.style.width = fldWidth(f.value || "°"); }
+    });
+    if (!ls.on){
+      const sec = compile(current).secs.find(s => s.key === row.dataset.sec);
+      setOn(sec, STATE[current][row.dataset.sec], +row.dataset.li, true);
+      // opdatér afkrydsninger uden at gentegne (så fokus bliver i feltet)
+      document.querySelectorAll(`.row[data-sec="${row.dataset.sec}"]`).forEach(r => {
+        const on = STATE[current][r.dataset.sec].lines[+r.dataset.li].on;
+        r.classList.toggle("off", !on); r.querySelector("[data-toggle]").checked = on;
+      });
+    }
+    renderPreview();
+  } else if (e.target.matches("[data-free]")){
+    STATE[current][e.target.dataset.free].free = e.target.value;
+    renderPreview();
+  }
+});
+
+/* Kopierer både som HTML (med <br> = blødt linjeskift) og som ren tekst.
+   Programmer der forstår formateret tekst bruger HTML-versionen. */
+async function copy(text, html){
+  let ok = false;
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([html], {type: "text/html"}),
+        "text/plain": new Blob([text], {type: "text/plain"})
+      })]);
+      ok = true;
+    }
+  } catch(e){}
+  if (!ok){
+    // Reserveløsning: markér et skjult HTML-element og kopiér det
+    const div = document.createElement("div");
+    div.contentEditable = "true";
+    div.style.cssText = "position:fixed;left:-9999px;top:0;white-space:normal";
+    div.innerHTML = html;
+    document.body.appendChild(div);
+    const r = document.createRange(); r.selectNodeContents(div);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    document.execCommand("copy"); s.removeAllRanges(); div.remove();
+  }
+  const t = $("#toast"); t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), 1200);
+}
+$("#copyAll").addEventListener("click", ()=> current && copy(fullText(), fullHTML()));
+$("#out").addEventListener("click", e=>{
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  const c = compile(current), sec = c.secs.find(s=>s.key===b.dataset.copy), ss = STATE[current][sec.key];
+  copy(sectionText(sec, ss), sectionHTML(sec, ss));
+});
+function renderSep(){
+  document.querySelectorAll("[data-sep]").forEach(b => b.classList.toggle("on", b.dataset.sep === SEP));
+}
+$("#sepbar").addEventListener("click", e=>{
+  const b = e.target.closest("[data-sep]"); if (!b) return;
+  SEP = b.dataset.sep;
+  try { localStorage.setItem("opnotat.sep", SEP); } catch(err){}
+  renderSep(); renderPreview();
+});
+renderSep();
+$("#reset").addEventListener("click", ()=>{
+  if (!current) return;
+  STATE[current] = freshState(compile(current)); G.side = null; G.fingers.clear(); G.defekt = {};
+  renderEditor(); renderPreview();
+});
+
+/* ---------------- Faner i topbjælken ---------------- */
+const currentByMod = {};
+function switchModule(mod){
+  if (!MODULES[mod]) mod = "op";
+  currentByMod[MOD] = current;
+  MOD = mod;
+  try { localStorage.setItem("opnotat.mod", mod); } catch(e){}
+  document.querySelectorAll("#tabs [data-mod]").forEach(b => b.classList.toggle("on", b.dataset.mod === mod));
+  $("#modtitle").textContent = M().title;
+  $("#search").placeholder = M().search;
+  $("#search").value = "";
+  let id = currentByMod[mod];
+  if (id == null){
+    try { id = localStorage.getItem("opnotat.last." + mod); } catch(e){}
+    if (!M().ops[id]) id = M().def || null;
+  }
+  if (id && M().ops[id]) select(id);
+  else { current = null; renderMenu(); renderEditor(); renderPreview(); }
+}
+$("#tabs").addEventListener("click", e=>{
+  const b = e.target.closest("[data-mod]"); if (b && b.dataset.mod !== MOD) switchModule(b.dataset.mod);
+});
+
+/* Start */
+let startMod = "op"; try { startMod = localStorage.getItem("opnotat.mod") || "op"; } catch(e){}
+switchModule(startMod);
+</script>
+</body>
+</html>
