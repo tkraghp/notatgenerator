@@ -95,6 +95,23 @@ button,input,textarea{font:inherit;color:inherit}
 .stp button:hover{color:var(--accent);border-color:var(--accent)}
 .stp .fld{margin:0 2px}
 .defekt{padding:2px 0}
+/* Dupuytren: klikbar håndfigur (fascia palmaris) */
+.palfig{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:4px 0;cursor:default}
+.palfig svg{width:100%;max-width:280px;height:auto;flex:none}
+.palfig{--skin:#f3e3d3;--skin-line:#b89a80;--fas:#cbb8a4;--p1:#e8890c;--p2:#d6336c;--p3:#7048e8}
+@media (prefers-color-scheme: dark){.palfig{--skin:#3a3129;--skin-line:#8a7460;--fas:#6b5d50;--p1:#ffa94d;--p2:#ff6b9a;--p3:#9775fa}}
+.palfig .skin{fill:var(--skin);stroke:var(--skin-line);stroke-width:2;stroke-linejoin:round}
+.palfig .pal{cursor:pointer}
+.palfig .pal.ln{fill:none;stroke:var(--fas);stroke-linecap:round}
+.palfig .pal.ar{fill:var(--fas);fill-opacity:.7;stroke:none}
+.palfig .pal:hover{opacity:.75}
+.palfig .pal.ln.s1{stroke:var(--p1)} .palfig .pal.ln.s2{stroke:var(--p2)} .palfig .pal.ln.s3{stroke:var(--p3)}
+.palfig .pal.ar.s1{fill:var(--p1);fill-opacity:1} .palfig .pal.ar.s2{fill:var(--p2);fill-opacity:1} .palfig .pal.ar.s3{fill:var(--p3);fill-opacity:1}
+.palfig .fn{font:600 12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.palleg{font-size:12px;color:var(--muted);min-width:150px;flex:1}
+.palleg div{margin:2px 0}
+.palleg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.palleg .k0{background:var(--fas)} .palleg .k1{background:var(--p1)} .palleg .k2{background:var(--p2)} .palleg .k3{background:var(--p3)}
 .defekt b{display:inline-block;min-width:5.5em;font-weight:600}
 .free{width:100%;margin-top:6px;min-height:34px;padding:6px 8px;border:1px dashed var(--line);border-radius:6px;background:transparent;resize:vertical}
 .empty{color:var(--muted);padding:40px 0}
@@ -177,6 +194,7 @@ button,input,textarea{font:inherit;color:inherit}
    - {a|b|c} ...................... valgmulighed i teksten (*foran = standard)
    - {@side:højre|venstre} ........ følger det fælles side-valg øverst
    - {@finger} .................... følger det fælles finger-valg øverst
+   - {@palmar} .................... klikbar håndfigur (fascia palmaris), danner teksten selv
    - [ml] / [dage=3] .............. tekstfelt (med evt. standardværdi)
    - "&NAVN" ...................... indsætter fælles linjer fra SHARED
    ===================================================================== */
@@ -2321,7 +2339,98 @@ const OBJ_PLEXUS_PARAKL = [
   "- MR af plexus brachialis fra den [dato] viser: [fund]"
 ];
 
+/* ---------- Dupuytren: klikbar figur af fascia palmaris ----------
+   Bruges i en skabelon som  {@palmar}. Hvert klik på en struktur skifter:
+   ingen → knude → streng → knude og streng → ingen. Teksten dannes ud fra markeringerne.
+   Figuren er en højre hånd set fra volart; ved venstre side spejlvendes den. */
+const PAL_FINGERS = { 2:{cx:100,w:36,top:48,base:178}, 3:{cx:145,w:38,top:28,base:173},
+                      4:{cx:190,w:36,top:42,base:178}, 5:{cx:229,w:30,top:88,base:188} };
+const PAL_THUMB = "translate(90 288) rotate(-42)";   // tommelens lokale koordinater
+const PAL_TYPES = [null, ["Palpabel knude","Palpable knuder"], ["Palpabel streng","Palpable strenge"],
+                   ["Palpabel knude og streng","Palpable knuder og strenge"]];
+/* Strukturer: id, kategori, nummer, navn (tooltip), tegning */
+const PAL_REGIONS = (() => {
+  const r = [], F = PAL_FINGERS;
+  r.push({id:"apo", cat:"apo", name:"Aponeurosis palmaris (centralt)", ar:"M122 290 L180 290 L162 340 L140 340 Z"});
+  // Pretendinøse bånd (stråle 1-5)
+  r.push({id:"pre1", cat:"pre", n:1, name:"Pretendinøst bånd til 1. finger", ln:"M126 296 L84 268", sw:11});
+  const org = {2:131, 3:145, 4:159, 5:172};
+  for (const n of [2,3,4,5]) r.push({id:"pre"+n, cat:"pre", n, name:`Pretendinøst bånd til ${n}. finger`, ln:`M${org[n]} 292 L${F[n].cx} 220`, sw:11});
+  r.push({id:"stpl", cat:"stpl", name:"Lig. transversum palmare superficiale", ar:"M84 201 L244 201 L244 211 L84 211 Z"});
+  // Interstitier: 1. (tommel-pegefinger) og natatoriske ligament i 2.-4.
+  r.push({id:"nat1", cat:"nat", n:1, name:"1. interstitium (kommissurale ligamenter)", ln:"M58 226 Q 64 196 84 184", sw:9});
+  for (const n of [2,3,4]){
+    const a = F[n], b = F[n+1], x1 = a.cx + a.w/2 - 6, x2 = b.cx - b.w/2 + 6;
+    r.push({id:"nat"+n, cat:"nat", n, name:`Ligamentum natatorium, ${n}. interstitium`,
+            ln:`M${x1} ${a.base+2} Q ${(x1+x2)/2} ${Math.max(a.base,b.base)+14} ${x2} ${b.base+2}`, sw:9});
+  }
+  // Digitalt (strengen ude i fingeren)
+  r.push({id:"dig1", cat:"dig", n:1, name:"1. finger, digitalt", ar:"M-12 -112 h24 v42 h-24 Z", tf:PAL_THUMB});
+  for (const n of [2,3,4,5]){ const f = F[n];
+    r.push({id:"dig"+n, cat:"dig", n, name:`${n}. finger, digitalt`, ar:`M${f.cx-11} ${f.base-56} h22 v46 h-22 Z`}); }
+  return r;
+})();
+function palJoin(a){ return a.length < 2 ? a.join("") : a.slice(0,-1).join(", ") + " og " + a.at(-1); }
+function palmarText(){
+  const sts = G.palmar, out = [];
+  for (const t of [1,2,3]){
+    const hit = PAL_REGIONS.filter(r => sts[r.id] === t);
+    if (!hit.length) continue;
+    const ns = cat => hit.filter(r => r.cat === cat).map(r => r.n);
+    const ph = [];
+    if (hit.some(r => r.cat === "apo")) ph.push("aponeurosis palmaris centralt");
+    const pre = ns("pre");
+    if (pre.length) ph.push(`${pre.length > 1 ? "de pretendinøse bånd" : "det pretendinøse bånd"} til ${palJoin(pre.map(n => n + "."))} finger`);
+    if (hit.some(r => r.cat === "stpl")) ph.push("ligamentum transversum palmare superficiale");
+    const nat = ns("nat").filter(n => n > 1);
+    if (ns("nat").includes(1)) ph.push("1. interstitium");
+    if (nat.length) ph.push(`ligamentum natatorium i ${palJoin(nat.map(n => n + "."))} interstitium`);
+    const dig = ns("dig");
+    if (dig.length) ph.push(`digitalt på ${palJoin(dig.map(n => n + "."))} finger`);
+    const head = PAL_TYPES[t][hit.length > 1 ? 1 : 0];
+    out.push(`${head} svarende til ${ph.length < 2 ? ph[0] : ph.slice(0,-1).join(", ") + " samt " + ph.at(-1)}.`);
+  }
+  return out.length ? out.join("\n") : "Ingen palpable knuder eller strenge i fascia palmaris.";
+}
+function palmarSVG(){
+  const F = PAL_FINGERS, left = G.side === 1, mx = x => left ? 300 - x : x;
+  let h = `<g ${left ? 'transform="translate(300 0) scale(-1 1)"' : ""}>`;
+  for (const n of [2,3,4,5]){ const f = F[n];
+    h += `<rect class="skin" x="${f.cx - f.w/2}" y="${f.top}" width="${f.w}" height="${f.base - f.top + 30}" rx="${f.w/2}"/>`; }
+  h += `<rect class="skin" transform="${PAL_THUMB}" x="-19" y="-128" width="38" height="140" rx="19"/>`;
+  h += `<path class="skin" d="M80 176 C96 170 236 172 246 190 L248 300 C246 330 230 346 214 354 L112 354 C92 344 80 325 79 300 Z"/>`;
+  for (const r of PAL_REGIONS){
+    const st = G.palmar[r.id] || 0, tf = r.tf ? ` transform="${r.tf}"` : "";
+    const tip = `<title>${esc(r.name)}${st ? " – " + PAL_TYPES[st][0].replace("Palpabel ","") : ""}</title>`;
+    h += r.ln ? `<path class="pal ln s${st}" data-pal="${r.id}" d="${r.ln}" stroke-width="${r.sw}"${tf}>${tip}</path>`
+              : `<path class="pal ar s${st}" data-pal="${r.id}" d="${r.ar}"${tf}>${tip}</path>`;
+  }
+  h += `</g>`;
+  for (const n of [2,3,4,5]) h += `<text class="fn" x="${mx(F[n].cx)}" y="${F[n].top - 8}">${n}</text>`;
+  h += `<text class="fn" x="${mx(-4)}" y="178">1</text>`;
+  h += `<text class="fn" x="${mx(60)}" y="372">Radialt</text><text class="fn" x="${mx(240)}" y="372">Ulnart</text>`;
+  return `<div class="palfig"><svg viewBox="-15 0 330 380" role="img" aria-label="Fascia palmaris – klik for at markere forandringer">${h}</svg>
+    <div class="palleg"><div><b>Klik på en struktur</b> for at skifte:</div>
+    <div><i class="k0"></i>Ingen forandring</div><div><i class="k1"></i>Knude</div><div><i class="k2"></i>Streng</div><div><i class="k3"></i>Knude og streng</div>
+    <div style="margin-top:6px">${G.side === null ? "Vælg side øverst – figuren spejlvendes ved venstre hånd." : (left ? "Venstre hånd, volart." : "Højre hånd, volart.")}</div>
+    <div style="margin-top:6px">Hold musen over en struktur for at se navnet.</div></div></div>`;
+}
+const fingerDefekt = n => `«${n}. finger» ${n}. finger: Ekstensionsdefekt på [±mcp] grader MCP-led, [±pip] grader PIP-led og [±dip] grader DIP-led.`;
+
 const OBJ_OPS = {
+  obj_dupuytren: {
+    title: "Dupuytren",
+    ekstrem: [
+      "{@side:Højre|Venstre} hånd:",
+      "«Fascia palmaris» {@palmar}",
+      "- Hudindtrækninger (pitting) i palma manus.",
+      "- Garrods knuder (knuckle pads) dorsalt over PIP-leddene.",
+      "- Tabletop-test (Hueston): {*positiv|negativ}.",
+      // Ulnare fingre = 3.-5. finger; 3. finger er slået fra som standard
+      "- " + fingerDefekt(3), fingerDefekt(4), fingerDefekt(5)
+    ]
+  },
+
   obj_cts: {
     title: "Karpaltunnelsyndrom",
     almen: ["Ikke akut eller kronisk medtaget."],
@@ -2469,7 +2578,7 @@ const OBJ_OPS = {
 };
 
 const OBJ_MENU = [
-  ["Hånd og håndled", [["Karpaltunnelsyndrom","obj_cts"],["Håndled","obj_haandled"],["Karpal instabilitet","obj_karpal"]]],
+  ["Hånd og håndled", [["Karpaltunnelsyndrom","obj_cts"],["Dupuytren","obj_dupuytren"],["Håndled","obj_haandled"],["Karpal instabilitet","obj_karpal"]]],
   ["Skulder", [["Skulder","obj_skulder"]]],
   ["Plexus", [["Plexus brachialis – voksen","obj_plexus"],["Plexus brachialis – barn","obj_plexus_barn"],["Plexus lumbosacralis","obj_lumbo"]]]
 ];
@@ -2567,7 +2676,7 @@ function freshState(c){
 }
 
 /* ---------------- Tilstand ---------------- */
-const G = { side: null, fingers: new Set(), defekt: {} };  // defekt: {4: {mcp:"",pip:"",dip:""}}
+const G = { side: null, fingers: new Set(), defekt: {}, palmar: {} };  // palmar: {pre4: 2, …} se PAL_REGIONS  // defekt: {4: {mcp:"",pip:"",dip:""}}
 const JOINTS = [["mcp","MCP"],["pip","PIP"],["dip","DIP"]];
 function defektFor(n){ return G.defekt[n] || (G.defekt[n] = {mcp:"",pip:"",dip:""}); }
 const STATE = {};
@@ -2582,6 +2691,7 @@ function fingerText(){
 function linkValue(p){
   if (p.v === "side") return G.side === null ? null : (p.opts[G.side] ?? null);
   if (p.v === "finger") return fingerText();
+  if (p.v === "palmar") return palmarText();
   if (p.v === "defekt"){
     const f = [...G.fingers].sort();
     if (!f.length) return null;
@@ -2684,6 +2794,7 @@ function renderEditor(){
               `${lab} <input class="fld def" data-f="${n}" data-j="${j}" value="${esc(d[j])}" placeholder="°" style="width:${fldWidth(d[j]||"°")}">°`).join(" ") + `</div>`;
           }).join("");
         }
+        if (p.t==="link" && p.v==="palmar") return palmarSVG();
         if (p.t==="link"){ const v = linkValue(p); return `<span class="link ${v?"":"need"}" title="Styres af valget øverst">${esc(v ?? (p.v==="side" ? "vælg side" : "vælg finger"))}</span>`; }
       }).join("");
       const lab = line.label ? `<span class="lab">${esc(line.label)}</span> ` : "";
@@ -2772,6 +2883,14 @@ $("#editor").addEventListener("click", e=>{
     else G.fingers.has(v) ? G.fingers.delete(v) : G.fingers.add(v);
     renderEditor(); renderPreview(); return;
   }
+  const pal = e.target.closest("[data-pal]");
+  if (pal){
+    const id = pal.dataset.pal;
+    G.palmar[id] = ((G.palmar[id] || 0) + 1) % 4;
+    if (!G.palmar[id]) delete G.palmar[id];
+    renderEditor(); renderPreview(); return;
+  }
+  if (e.target.closest(".palfig")) return;   // klik ved siden af figuren slår ikke linjen fra
   const row = e.target.closest(".row"); if (!row) return;
   const ss = STATE[current][row.dataset.sec], li = +row.dataset.li, ls = ss.lines[li];
   const sec = compile(current).secs.find(s=>s.key===row.dataset.sec), line = sec.lines[li];
@@ -2896,7 +3015,7 @@ $("#sepbar").addEventListener("click", e=>{
 renderSep();
 $("#reset").addEventListener("click", ()=>{
   if (!current) return;
-  STATE[current] = freshState(compile(current)); G.side = null; G.fingers.clear(); G.defekt = {};
+  STATE[current] = freshState(compile(current)); G.side = null; G.fingers.clear(); G.defekt = {}; G.palmar = {};
   renderEditor(); renderPreview();
 });
 
