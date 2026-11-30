@@ -2353,10 +2353,9 @@ const PAL_REGIONS = (() => {
   const r = [], F = PAL_FINGERS;
   r.push({id:"apo", cat:"apo", name:"Aponeurosis palmaris (centralt)", ar:"M122 290 L180 290 L162 340 L140 340 Z"});
   // Pretendinøse bånd (stråle 1-5)
-  r.push({id:"pre1", cat:"pre", n:1, name:"Pretendinøst bånd til 1. finger", ln:"M126 296 L84 268", sw:11});
+  r.push({id:"pre1", cat:"pre", n:1, name:"Pretendinøst bånd til 1. finger", ln:"M126 296 L74 254", sw:11});
   const org = {2:131, 3:145, 4:159, 5:172};
-  for (const n of [2,3,4,5]) r.push({id:"pre"+n, cat:"pre", n, name:`Pretendinøst bånd til ${n}. finger`, ln:`M${org[n]} 292 L${F[n].cx} 220`, sw:11});
-  r.push({id:"stpl", cat:"stpl", name:"Lig. transversum palmare superficiale", ar:"M84 201 L244 201 L244 211 L84 211 Z"});
+  for (const n of [2,3,4,5]) r.push({id:"pre"+n, cat:"pre", n, name:`Pretendinøst bånd til ${n}. finger`, ln:`M${org[n]} 292 L${F[n].cx} ${F[n].base + 20}`, sw:11});
   // Interstitier: 1. (tommel-pegefinger) og natatoriske ligament i 2.-4.
   r.push({id:"nat1", cat:"nat", n:1, name:"1. interstitium (kommissurale ligamenter)", ln:"M58 226 Q 64 196 84 184", sw:9});
   for (const n of [2,3,4]){
@@ -2381,7 +2380,6 @@ function palmarText(){
     if (hit.some(r => r.cat === "apo")) ph.push("aponeurosis palmaris centralt");
     const pre = ns("pre");
     if (pre.length) ph.push(`${pre.length > 1 ? "de pretendinøse bånd" : "det pretendinøse bånd"} til ${palJoin(pre.map(n => n + "."))} finger`);
-    if (hit.some(r => r.cat === "stpl")) ph.push("ligamentum transversum palmare superficiale");
     const nat = ns("nat").filter(n => n > 1);
     if (ns("nat").includes(1)) ph.push("1. interstitium");
     if (nat.length) ph.push(`ligamentum natatorium i ${palJoin(nat.map(n => n + "."))} interstitium`);
