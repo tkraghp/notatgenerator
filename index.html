@@ -97,7 +97,7 @@ button,input,textarea{font:inherit;color:inherit}
 .defekt{padding:2px 0}
 /* Dupuytren: klikbar håndfigur (fascia palmaris) */
 .palfig{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:4px 0;cursor:default}
-.palfig svg{width:100%;max-width:280px;height:auto;flex:none}
+.palfig svg{width:100%;max-width:340px;height:auto;flex:none}
 .palfig{--skin:#f3e3d3;--skin-line:#b89a80;--fas:#cbb8a4;--p1:#e8890c;--p2:#d6336c;--p3:#7048e8}
 @media (prefers-color-scheme: dark){.palfig{--skin:#3a3129;--skin-line:#8a7460;--fas:#6b5d50;--p1:#ffa94d;--p2:#ff6b9a;--p3:#9775fa}}
 .palfig .skin{fill:var(--skin);stroke:var(--skin-line);stroke-width:2;stroke-linejoin:round}
@@ -2363,10 +2363,17 @@ const PAL_REGIONS = (() => {
     r.push({id:"nat"+n, cat:"nat", n, name:`Ligamentum natatorium, ${n}. interstitium`,
             ln:`M${x1} ${a.base+2} Q ${(x1+x2)/2} ${Math.max(a.base,b.base)+14} ${x2} ${b.base+2}`, sw:9});
   }
-  // Digitalt (strengen ude i fingeren)
-  r.push({id:"dig1", cat:"dig", n:1, name:"1. finger, digitalt", ar:"M-12 -112 h24 v42 h-24 Z", tf:PAL_THUMB});
-  for (const n of [2,3,4,5]){ const f = F[n];
-    r.push({id:"dig"+n, cat:"dig", n, name:`${n}. finger, digitalt`, ar:`M${f.cx-11} ${f.base-56} h22 v46 h-22 Z`}); }
+  // Digitalt: lateralt bånd og spiralbånd på hver side af fingeren.
+  // Figuren er en højre hånd volart, så radialt = mindre x (for tommelen: lokalt −x).
+  const dig = (n, cx, base, w, tf) => {
+    for (const [side, sg] of [["rad",-1],["uln",1]]){
+      const sn = side === "rad" ? "radiale" : "ulnare", e = cx + sg*(w/2 - 6), m = cx + sg*3;
+      r.push({id:`lat${side}${n}`, cat:"lat"+side, n, name:`${n}. finger, ${sn} laterale bånd`, ln:`M${e} ${base-64} L${e} ${base-38}`, sw:6, tf});
+      r.push({id:`spi${side}${n}`, cat:"spi"+side, n, name:`${n}. finger, ${sn} spiralbånd`, ln:`M${m} ${base-6} Q ${m} ${base-24} ${e} ${base-34}`, sw:6, tf});
+    }
+  };
+  dig(1, 0, -42, 38, PAL_THUMB);
+  for (const n of [2,3,4,5]) dig(n, F[n].cx, F[n].base, F[n].w);
   return r;
 })();
 function palJoin(a){ return a.length < 2 ? a.join("") : a.slice(0,-1).join(", ") + " og " + a.at(-1); }
@@ -2383,8 +2390,10 @@ function palmarText(){
     const nat = ns("nat").filter(n => n > 1);
     if (ns("nat").includes(1)) ph.push("1. interstitium");
     if (nat.length) ph.push(`ligamentum natatorium i ${palJoin(nat.map(n => n + "."))} interstitium`);
-    const dig = ns("dig");
-    if (dig.length) ph.push(`digitalt på ${palJoin(dig.map(n => n + "."))} finger`);
+    for (const [cat, navn] of [["latrad","radiale laterale bånd"],["latuln","ulnare laterale bånd"],["spirad","radiale spiralbånd"],["spiuln","ulnare spiralbånd"]]){
+      const f = ns(cat);
+      if (f.length) ph.push(`${f.length > 1 ? "de" : "det"} ${navn} på ${palJoin(f.map(n => n + "."))} finger`);
+    }
     const head = PAL_TYPES[t][hit.length > 1 ? 1 : 0];
     out.push(`${head} svarende til ${ph.length < 2 ? ph[0] : ph.slice(0,-1).join(", ") + " samt " + ph.at(-1)}.`);
   }
@@ -2424,8 +2433,8 @@ const OBJ_OPS = {
       "- Hudindtrækninger (pitting) i palma manus.",
       "- Garrods knuder (knuckle pads) dorsalt over PIP-leddene.",
       "- Tabletop-test (Hueston): {*positiv|negativ}.",
-      // Ulnare fingre = 3.-5. finger; 3. finger er slået fra som standard
-      "- " + fingerDefekt(3), fingerDefekt(4), fingerDefekt(5)
+      // 2. og 3. finger er slået fra som standard
+      "- " + fingerDefekt(2), "- " + fingerDefekt(3), fingerDefekt(4), fingerDefekt(5)
     ]
   },
 
