@@ -95,6 +95,35 @@ button,input,textarea{font:inherit;color:inherit}
 .stp button:hover{color:var(--accent);border-color:var(--accent)}
 .stp .fld{margin:0 2px}
 .defekt{padding:2px 0}
+/* Håndled ROM: grafisk vinkelinput (træk i håndtagene) */
+.romfig{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:4px 0;cursor:default}
+.romfig svg{width:100%;max-width:360px;height:auto;flex:none;touch-action:none;user-select:none}
+.romfig{--skin:#f3e3d3;--skin-line:#b89a80;--r1:#e8590c;--r2:#7048e8;--wedge:#1f6feb}
+@media (prefers-color-scheme: dark){.romfig{--skin:#3a3129;--skin-line:#8a7460;--r1:#ff922b;--r2:#9775fa;--wedge:#5b9dff}}
+.romfig .skin{fill:var(--skin);stroke:var(--skin-line);stroke-width:1.5;stroke-linejoin:round}
+.romfig .ghost{fill:none;stroke:var(--skin-line);stroke-width:1.2;stroke-dasharray:4 3;opacity:.7}
+.romfig .h1 .skin{stroke:var(--r1);stroke-width:2} .romfig .h2 .skin{stroke:var(--r2);stroke-width:2}
+.romfig .h2 .skin{fill-opacity:.85}
+.romfig .wedge{fill:var(--wedge);fill-opacity:.12;stroke:none}
+.romfig .tick{stroke:var(--muted);stroke-width:1}
+.romfig .tick.maj{stroke-width:1.6}
+.romfig .tl{font:10px system-ui,sans-serif;fill:var(--muted);text-anchor:middle;dominant-baseline:middle}
+.romfig .neu{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4}
+.romfig .norm{fill:none;stroke:var(--muted);stroke-width:1.5}
+.romfig .hd{cursor:grab;stroke:#fff;stroke-width:2}
+.romfig .hd.h1{fill:var(--r1)} .romfig .hd.h2{fill:var(--r2)}
+.romfig .hd:hover{stroke-width:3}
+.romfig .dir{font:600 12px system-ui,sans-serif;text-anchor:middle}
+.romfig .dir.h1{fill:var(--r1)} .romfig .dir.h2{fill:var(--r2)}
+.romfig .val{font:700 13px system-ui,sans-serif;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.romfig .val.h1{fill:var(--r1)} .romfig .val.h2{fill:var(--r2)}
+.romleg{font-size:12px;color:var(--muted);min-width:170px;flex:1}
+.romleg .rv{display:flex;align-items:center;gap:6px;margin:4px 0;color:var(--ink);font-size:14px}
+.romleg .rv b{min-width:7.5em;font-weight:600}
+.romleg .rv i{display:inline-block;width:12px;height:12px;border-radius:50%}
+.romleg .rv i.h1{background:var(--r1)} .romleg .rv i.h2{background:var(--r2)}
+.romleg .rv .num{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.romleg p{margin:6px 0 0}
 .defekt b{display:inline-block;min-width:5.5em;font-weight:600}
 .free{width:100%;margin-top:6px;min-height:34px;padding:6px 8px;border:1px dashed var(--line);border-radius:6px;background:transparent;resize:vertical}
 .empty{color:var(--muted);padding:40px 0}
@@ -177,6 +206,7 @@ button,input,textarea{font:inherit;color:inherit}
    - {a|b|c} ...................... valgmulighed i teksten (*foran = standard)
    - {@side:højre|venstre} ........ følger det fælles side-valg øverst
    - {@finger} .................... følger det fælles finger-valg øverst
+   - {@rom:fe} / {@rom:ru} / {@rom:ps}  grafisk vinkelinput (håndled ekst./flek., rad./uln.dev., pro./sup.)
    - [ml] / [dage=3] .............. tekstfelt (med evt. standardværdi)
    - "&NAVN" ...................... indsætter fælles linjer fra SHARED
    ===================================================================== */
@@ -2321,7 +2351,142 @@ const OBJ_PLEXUS_PARAKL = [
   "- MR af plexus brachialis fra den [dato] viser: [fund]"
 ];
 
+/* ---------- Håndled ROM: grafisk vinkelinput ----------
+   Bruges i en skabelon som {@rom:fe}, {@rom:ru} eller {@rom:ps}.
+   Man trækker i to håndtag (maksimal bevægelse til hver side), og teksten dannes ud fra vinklerne.
+   Fortegn som i HAKIR's mätmanual: når bevægelsen ikke når neutralstilling, angives gradtallet med minus.
+   Internt: θ i grader fra neutral, positiv = "pos"-retningen. a = yderstilling mod pos, b = mod neg (b ≤ a). */
+const ROM_KINDS = {
+  fe: { pos:"Ekstension", neg:"Fleksion", min:-90, max:90, def:[70,-80], norm:[70,80], rot:0,   shape:"side",
+        view:"Set fra radialt, underarm i neutralstilling" },
+  ru: { pos:"Radialdeviation", neg:"Ulnardeviation", min:-60, max:60, def:[20,-30], norm:[20,30], rot:0, shape:"dorsal",
+        view:"Set dorsalt, underarm proneret" },
+  ps: { pos:"Pronation", neg:"Supination", min:-90, max:90, def:[80,-80], norm:[80,80], rot:-90, shape:"fist",
+        view:"Underarmen set forfra (distalt), albue i 90°" }
+};
+const ROM_PIV = { fe:[190,128], ru:[190,128], ps:[190,150] };
+function romFor(k){ return G.rom[k] || (G.rom[k] = ROM_KINDS[k].def.slice()); }
+function romVals(k){ const [a,b] = romFor(k); return [a, -b]; }   // [værdi pos, værdi neg] som skrives i teksten
+function romText(k){
+  const K = ROM_KINDS[k]; if (!K) return null;
+  const [p, n] = romVals(k);
+  return `${K.pos} ${p}°, ${K.neg.toLowerCase()} ${n}° (samlet bevægelsesudslag ${p + n}°).`;
+}
+/* Figurens geometri: lokalt peger segmentet mod +x ved θ = 0, positiv θ drejer mod uret.
+   Global = translate(pivot) · spejl (venstre side) · rotate(K.rot) · lokal. */
+function romGeo(k){
+  const K = ROM_KINDS[k], [px, py] = ROM_PIV[k], sx = G.side === 1 ? -1 : 1, al = K.rot * Math.PI / 180;
+  const pt = (r, th) => {
+    const f = th * Math.PI / 180, x = r * Math.cos(f), y = -r * Math.sin(f);
+    const xr = x * Math.cos(al) - y * Math.sin(al), yr = x * Math.sin(al) + y * Math.cos(al);
+    return [px + sx * xr, py + yr];
+  };
+  const tf = th => `translate(${px} ${py}) scale(${sx} 1) rotate(${K.rot - th})`;
+  const inv = (gx, gy) => {
+    let x = (gx - px) * sx, y = gy - py;
+    const xr = x * Math.cos(-al) - y * Math.sin(-al), yr = x * Math.sin(-al) + y * Math.cos(-al);
+    return Math.atan2(-yr, xr) * 180 / Math.PI;
+  };
+  return { K, px, py, sx, pt, tf, inv };
+}
+const ROM_SHAPES = {
+  // lokale koordinater: håndled i (0,0), fingrene mod +x, dorsum mod −y
+  side:   { arm:`<rect class="skin" x="-160" y="-19" width="166" height="38" rx="14"/>`,
+            seg:`<path class="skin" d="M-4 -17 C30 -21 72 -20 104 -13 C122 -9 126 4 113 8 C84 14 44 17 -4 17 Z"/><path class="skin" d="M16 6 C38 3 60 6 74 13 C68 22 38 23 14 16 Z"/>`,
+            len:122 },
+  dorsal: { arm:`<rect class="skin" x="-160" y="-24" width="166" height="48" rx="18"/>`,
+            seg:`<path class="skin" d="M-4 -24 C24 -30 54 -30 70 -28 L116 -24 C124 -22 124 -12 116 -10 L74 -12 L118 -4 C126 -2 126 8 118 10 L74 6 L114 15 C121 17 121 26 113 27 L70 22 C50 27 22 28 -4 24 Z"/><path class="skin" d="M14 -24 C30 -40 50 -52 66 -56 C74 -57 76 -48 69 -44 C56 -36 44 -28 34 -24 Z"/>`,
+            len:122 },
+  fist:   { arm:`<circle class="skin" cx="0" cy="0" r="40"/>`,
+            seg:`<rect class="skin" x="-3" y="-6" width="112" height="12" rx="6"/><circle class="skin" cx="0" cy="0" r="24"/><circle class="skin" cx="0" cy="0" r="5"/>`,
+            len:112 }
+};
+function romSVG(k){
+  const g = romGeo(k), K = g.K, S = ROM_SHAPES[K.shape], [a, b] = romFor(k), R = S.len + 14;
+  const f1 = n => n.toFixed(1);
+  let h = "";
+  // gradskive
+  for (let t = K.min; t <= K.max; t += 10){
+    const maj = t % 30 === 0, [x1,y1] = g.pt(R, t), [x2,y2] = g.pt(R + (maj ? 9 : 5), t);
+    h += `<line class="tick${maj?" maj":""}" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"/>`;
+    if (maj){ const [tx,ty] = g.pt(R + 19, t); h += `<text class="tl" x="${f1(tx)}" y="${f1(ty)}">${Math.abs(t)}°</text>`; }
+  }
+  // normalværdier (små markeringer)
+  for (const t of [K.norm[0], -K.norm[1]]){
+    const [x1,y1] = g.pt(R - 6, t), [x2,y2] = g.pt(R + 2, t);
+    h += `<line class="norm" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"><title>Normalt ca. ${Math.abs(t)}°</title></line>`;
+  }
+  // udslaget mellem de to yderstillinger
+  const [ax,ay] = g.pt(R - 8, a), [bx,by] = g.pt(R - 8, b);
+  h += `<path class="wedge" d="M${g.px} ${g.py} L${f1(bx)} ${f1(by)} A${R-8} ${R-8} 0 ${a-b>180?1:0} ${g.sx>0?0:1} ${f1(ax)} ${f1(ay)} Z"/>`;
+  const [nx,ny] = g.pt(R + 4, 0);
+  h += `<line class="neu" x1="${g.px}" y1="${g.py}" x2="${f1(nx)}" y2="${f1(ny)}"/>`;
+  // figur: underarm, neutral omrids, de to yderstillinger
+  const armTf = K.shape === "fist" ? `translate(${g.px} ${g.py})` : g.tf(0);
+  h += `<g class="ghost" transform="${g.tf(0)}">${S.seg.replace(/class="skin"/g,'')}</g>`;
+  h += `<g class="h2" transform="${g.tf(b)}">${S.seg}</g>`;
+  h += `<g class="h1" transform="${g.tf(a)}">${S.seg}</g>`;
+  if (K.shape !== "fist") h += `<g transform="${armTf}">${S.arm}</g>`;
+  else h = `<g transform="${armTf}">${S.arm}</g>` + h;
+  // håndtag med gradtal
+  const [v1, v2] = romVals(k);
+  for (const [cls, th, v] of [["h1", a, v1], ["h2", b, v2]]){
+    const [hx,hy] = g.pt(S.len, th), [lx,ly] = g.pt(S.len - 30, th);
+    h += `<circle class="hd ${cls}" data-romh="${cls==="h1"?"a":"b"}" cx="${f1(hx)}" cy="${f1(hy)}" r="11"><title>Træk for at indstille ${(cls==="h1"?K.pos:K.neg).toLowerCase()}</title></circle>`;
+    h += `<text class="val ${cls}" x="${f1(lx)}" y="${f1(ly)}">${v}°</text>`;
+  }
+  // retningsnavne
+  const [p1x,p1y] = g.pt(R + 44, K.max * 0.55), [p2x,p2y] = g.pt(R + 44, K.min * 0.55);
+  h += `<text class="dir h1" x="${f1(p1x)}" y="${f1(p1y)}">${K.pos}</text><text class="dir h2" x="${f1(p2x)}" y="${f1(p2y)}">${K.neg}</text>`;
+  const vb = k === "ps" ? "-20 -20 420 250" : "-20 -40 420 336";
+  const st = (w, d, up) => `<button data-romstep="${k}:${w}:${d}" title="${up?"+":"−"}5°">${up?"▲":"▼"}</button>`;
+  return `<div class="romfig" data-rom="${k}"><svg viewBox="${vb}" role="img" aria-label="${K.pos}/${K.neg.toLowerCase()} – træk i håndtagene">${h}</svg>
+    <div class="romleg">
+      <div class="rv"><i class="h1"></i><b>${K.pos}</b><span class="stp">${st("a",-5,0)}<span class="num">${v1}°</span>${st("a",5,1)}</span></div>
+      <div class="rv"><i class="h2"></i><b>${K.neg}</b><span class="stp">${st("b",5,0)}<span class="num">${v2}°</span>${st("b",-5,1)}</span></div>
+      <p>Træk i de farvede håndtag (spring på 5°), eller brug pilene.</p>
+      <p>${K.view}. ${G.side === null ? "Vælg side øverst – figuren spejlvendes ved venstre." : (G.side === 1 ? "Venstre side." : "Højre side.")}</p>
+      <p>Grå streg på skalaen = omtrentlig normalværdi. Minus = når ikke neutralstilling.</p>
+    </div></div>`;
+}
+function romSet(k, which, th){
+  const K = ROM_KINDS[k], v = romFor(k);
+  th = Math.max(K.min, Math.min(K.max, Math.round(th / 5) * 5));
+  if (which === "a") v[0] = Math.max(th, v[1]); else v[1] = Math.min(th, v[0]);
+}
+/* Slår den linje til, som figuren står i */
+function romLineOn(el){
+  const row = el.closest(".row"); if (!row) return;
+  const ss = STATE[current][row.dataset.sec], li = +row.dataset.li;
+  if (!ss.lines[li].on){
+    setOn(compile(current).secs.find(s => s.key === row.dataset.sec), ss, li, true);
+    row.classList.remove("off"); row.querySelector("[data-toggle]").checked = true;
+  }
+}
+let ROM_DRAG = null;
+function romAngle(fig, k, e){
+  const svg = fig.querySelector("svg"), m = svg.getScreenCTM().inverse();
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
+  return romGeo(k).inv(p.x, p.y);
+}
+function romRedraw(fig){
+  const k = fig.dataset.rom, tmp = document.createElement("div");
+  tmp.innerHTML = romSVG(k);
+  fig.replaceChildren(...tmp.firstElementChild.childNodes);
+}
+
 const OBJ_OPS = {
+  obj_haandled_rom: {
+    title: "Håndled ROM",
+    ekstrem: [
+      "{@side:Højre|Venstre} håndled, bevægelighed målt {*aktivt|passivt} med goniometer:",
+      "«Ekstension/fleksion» {@rom:fe}",
+      // Side 7 og 9 i HAKIR-manualen – slået fra som standard
+      "- «Radial-/ulnardeviation» {@rom:ru}",
+      "- «Pronation/supination» {@rom:ps}"
+    ]
+  },
+
   obj_cts: {
     title: "Karpaltunnelsyndrom",
     almen: ["Ikke akut eller kronisk medtaget."],
@@ -2469,7 +2634,7 @@ const OBJ_OPS = {
 };
 
 const OBJ_MENU = [
-  ["Hånd og håndled", [["Karpaltunnelsyndrom","obj_cts"],["Håndled","obj_haandled"],["Karpal instabilitet","obj_karpal"]]],
+  ["Hånd og håndled", [["Karpaltunnelsyndrom","obj_cts"],["Håndled","obj_haandled"],["Håndled ROM","obj_haandled_rom"],["Karpal instabilitet","obj_karpal"]]],
   ["Skulder", [["Skulder","obj_skulder"]]],
   ["Plexus", [["Plexus brachialis – voksen","obj_plexus"],["Plexus brachialis – barn","obj_plexus_barn"],["Plexus lumbosacralis","obj_lumbo"]]]
 ];
@@ -2567,7 +2732,7 @@ function freshState(c){
 }
 
 /* ---------------- Tilstand ---------------- */
-const G = { side: null, fingers: new Set(), defekt: {} };  // defekt: {4: {mcp:"",pip:"",dip:""}}
+const G = { side: null, fingers: new Set(), defekt: {}, rom: {} };  // rom: {fe:[70,-80]} se ROM_KINDS  // defekt: {4: {mcp:"",pip:"",dip:""}}
 const JOINTS = [["mcp","MCP"],["pip","PIP"],["dip","DIP"]];
 function defektFor(n){ return G.defekt[n] || (G.defekt[n] = {mcp:"",pip:"",dip:""}); }
 const STATE = {};
@@ -2582,6 +2747,7 @@ function fingerText(){
 function linkValue(p){
   if (p.v === "side") return G.side === null ? null : (p.opts[G.side] ?? null);
   if (p.v === "finger") return fingerText();
+  if (p.v === "rom") return romText(p.opts[0]);
   if (p.v === "defekt"){
     const f = [...G.fingers].sort();
     if (!f.length) return null;
@@ -2684,6 +2850,7 @@ function renderEditor(){
               `${lab} <input class="fld def" data-f="${n}" data-j="${j}" value="${esc(d[j])}" placeholder="°" style="width:${fldWidth(d[j]||"°")}">°`).join(" ") + `</div>`;
           }).join("");
         }
+        if (p.t==="link" && p.v==="rom") return romSVG(p.opts[0]);
         if (p.t==="link"){ const v = linkValue(p); return `<span class="link ${v?"":"need"}" title="Styres af valget øverst">${esc(v ?? (p.v==="side" ? "vælg side" : "vælg finger"))}</span>`; }
       }).join("");
       const lab = line.label ? `<span class="lab">${esc(line.label)}</span> ` : "";
@@ -2772,6 +2939,13 @@ $("#editor").addEventListener("click", e=>{
     else G.fingers.has(v) ? G.fingers.delete(v) : G.fingers.add(v);
     renderEditor(); renderPreview(); return;
   }
+  const rs = e.target.closest("[data-romstep]");
+  if (rs){
+    const [k, w, d] = rs.dataset.romstep.split(":"), v = romFor(k);
+    romSet(k, w, (w === "a" ? v[0] : v[1]) + +d);
+    romLineOn(rs); renderEditor(); renderPreview(); return;
+  }
+  if (e.target.closest(".romfig")) return;   // klik i figuren slår ikke linjen fra
   const row = e.target.closest(".row"); if (!row) return;
   const ss = STATE[current][row.dataset.sec], li = +row.dataset.li, ls = ss.lines[li];
   const sec = compile(current).secs.find(s=>s.key===row.dataset.sec), line = sec.lines[li];
@@ -2805,6 +2979,23 @@ function setOn(sec, ss, li, on){
   }
   ss.lines[li].on = on;
 }
+/* Håndled ROM: træk i håndtagene (eller i nærheden – nærmeste håndtag flyttes) */
+$("#editor").addEventListener("pointerdown", e=>{
+  const fig = e.target.closest(".romfig"); if (!fig || !e.target.closest("svg")) return;
+  const k = fig.dataset.rom, th = romAngle(fig, k, e), v = romFor(k);
+  const hd = e.target.closest("[data-romh]");
+  const which = hd ? hd.dataset.romh : (Math.abs(th - v[0]) <= Math.abs(th - v[1]) ? "a" : "b");
+  ROM_DRAG = { fig, k, which };
+  e.preventDefault();
+  romSet(k, which, th); romLineOn(fig); romRedraw(fig); renderPreview();
+});
+window.addEventListener("pointermove", e=>{
+  if (!ROM_DRAG) return;
+  const { fig, k, which } = ROM_DRAG;
+  romSet(k, which, romAngle(fig, k, e)); romRedraw(fig); renderPreview();
+});
+window.addEventListener("pointerup", ()=>{ ROM_DRAG = null; });
+window.addEventListener("pointercancel", ()=>{ ROM_DRAG = null; });
 /* Husk hvilke figurer der er foldet ud, når editoren tegnes igen */
 const FIG_OPEN = new Set();
 $("#editor").addEventListener("toggle", e=>{
@@ -2896,7 +3087,7 @@ $("#sepbar").addEventListener("click", e=>{
 renderSep();
 $("#reset").addEventListener("click", ()=>{
   if (!current) return;
-  STATE[current] = freshState(compile(current)); G.side = null; G.fingers.clear(); G.defekt = {};
+  STATE[current] = freshState(compile(current)); G.side = null; G.fingers.clear(); G.defekt = {}; G.rom = {};
   renderEditor(); renderPreview();
 });
 
